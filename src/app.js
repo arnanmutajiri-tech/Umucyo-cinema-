@@ -1,7 +1,6 @@
 import { projector, popcorn } from './ambience.js';
 import { initKit, scrubFilm } from './kit.js';
 import qrcode from 'qrcode-generator';
-import { createIntro } from './intro.js';
 import { createHall, TIERS } from './hall.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -118,9 +117,14 @@ function selectFilm(f) {
 /* ---------- intro ---------- */
 let intro = null;
 {
-  const canvas = $('[data-intro-canvas]');
   const steps = [0, 1, 2].map((i) => $$(`[data-step="${i}"]`));
-  try { intro = createIntro(canvas, { mobile }); } catch (e) { console.warn(e); }
+  // the 4K establishing shot: a slow push-in toward the Kigali Universe sign, with a little mouse depth
+  const photo = $('[data-intro-photo] img'), photoBox = $('[data-intro-photo]');
+  let mx = 0, my = 0, pp = 0;
+  const place = () => { const z = 1.04 + pp * .42; photo.style.transform = `translate(${-mx * 14}px,${-my * 10}px) scale(${z})`; photoBox.style.opacity = 1 - Math.min(1, Math.max(0, (pp - .74) / .08)); };
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; place(); }, { passive: true });
+  intro = { setProgress(p) { pp = p; place(); }, start() {}, stop() {} };
+  place();
   // real arrival footage: fades in over the 3D fly-in, scrubbed by scroll
   const vid = $('[data-intro-video]');
   vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4';
