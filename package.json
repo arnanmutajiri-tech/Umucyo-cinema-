@@ -1,0 +1,19 @@
+{
+  "name": "inyenyeri-cinema",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --minify --format=iife --target=es2019 --outfile=site/js/app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "esbuild": "^0.28.2",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0"
+  }
+}

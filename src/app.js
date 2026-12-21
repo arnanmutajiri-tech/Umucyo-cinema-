@@ -1,0 +1,318 @@
+import qrcode from 'qrcode-generator';
+import { createIntro } from './intro.js';
+import { createHall, TIERS } from './hall.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const rwf = (n) => n.toLocaleString('en-US') + ' RWF';
+
+gsap.registerPlugin(ScrollTrigger);
+
+// smooth scroll
+let lenis = null;
+if (!reduced) {
+  lenis = new Lenis({ lerp: .09 });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+const scrollTo = (el) => lenis ? lenis.scrollTo(el, { duration: 1.4 }) : el.scrollIntoView();
+$$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+  const id = a.getAttribute('href'); const el = id === '#top' ? document.body : $(id);
+  if (el) { e.preventDefault(); scrollTo(id === '#top' ? 0 : el); }
+}));
+
+// hide-on-scroll nav
+{
+  const nav = $('[data-nav]'); let lastY = 0;
+  addEventListener('scroll', () => { const y = scrollY; nav.classList.toggle('hide', y > lastY && y > 200); lastY = y; }, { passive: true });
+}
+
+/* ---------- films ---------- */
+const FILMS = [
+  { id: 'doomsday', title: 'Avengers: Doomsday', short: 'Doomsday', meta: 'Action · Marvel Studios', tag: 'Number 1 this week', mode: 3, light: 0xa37bff, poster: 'doom' },
+  { id: 'hills', title: 'Thousand Hills', short: 'Thousand Hills', meta: 'Drama · 1h 58m', tag: 'Rwandan premiere', mode: 0, light: 0xffa860, poster: 'hills' },
+  { id: 'nyungwe', title: 'Nyungwe After Dark', short: 'Nyungwe After Dark', meta: 'Thriller · 1h 44m', tag: 'New', mode: 1, light: 0x6fe0a0, poster: 'forest' },
+  { id: 'kivu', title: 'Kivu Blue', short: 'Kivu Blue', meta: 'Romance · 1h 36m', tag: 'Date night', mode: 2, light: 0x6aa8ff, poster: 'lake' }
+];
+const TIMES = ['16:00', '19:30', '22:15'];
+const booking = { film: FILMS[0], time: TIMES[1], seat: null, food: null };
+
+function paintPoster(cv, kind) {
+  const w = cv.width = 600, h = cv.height = 900, g = cv.getContext('2d');
+  const R = (a, b) => a + Math.random() * (b - a);
+  if (kind === 'doom') {
+    const gr = g.createRadialGradient(w / 2, h * .42, 10, w / 2, h * .42, h * .8);
+    gr.addColorStop(0, '#3a1460'); gr.addColorStop(.5, '#12061f'); gr.addColorStop(1, '#030106'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(220,200,255,${R(.1, .8)})`; g.fillRect(R(0, w), R(0, h), 1.5, 1.5); }
+    g.strokeStyle = '#c9a6ff'; g.shadowColor = '#9b5cff'; g.shadowBlur = 40;
+    for (let k = 0; k < 3; k++) { g.lineWidth = 6 - k * 2; g.beginPath(); g.arc(w / 2, h * .42, 150 + k * 22, 0, Math.PI * 2); g.stroke(); }
+    g.shadowBlur = 0;
+    // cracked mask silhouette
+    g.fillStyle = '#05020a'; g.beginPath(); g.ellipse(w / 2, h * .44, 82, 112, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7d5cff'; g.fillRect(w / 2 - 48, h * .41, 30, 8); g.fillRect(w / 2 + 18, h * .41, 30, 8);
+    g.strokeStyle = 'rgba(160,120,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 + 10, h * .32); g.lineTo(w / 2 - 6, h * .4); g.lineTo(w / 2 + 14, h * .47); g.lineTo(w / 2 - 4, h * .55); g.stroke();
+    // heroes as tiny silhouettes on a ridge
+    g.fillStyle = '#000'; g.beginPath(); g.moveTo(0, h * .84); for (let x = 0; x <= w; x += 20) g.lineTo(x, h * .82 + Math.sin(x * .03) * 10); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    for (let i = 0; i < 7; i++) { const x = 140 + i * 52; g.fillRect(x, h * .78 - (i % 2) * 6, 12, 34); g.beginPath(); g.arc(x + 6, h * .775 - (i % 2) * 6, 7, 0, 7); g.fill(); }
+  } else if (kind === 'hills') {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a1d4a'); gr.addColorStop(.5, '#ff9a55'); gr.addColorStop(.62, '#ffd59a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff1c9'; g.beginPath(); g.arc(w * .62, h * .5, 70, 0, 7); g.fill();
+    const cols = ['#c0596a', '#8e3a55', '#5a2342', '#33152c', '#1a0b18'];
+    cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); const base = h * (.55 + i * .08); g.moveTo(0, h); for (let x = 0; x <= w; x += 10) g.lineTo(x, base - 40 * Math.sin(x * .012 + i * 1.7) - 20 * Math.sin(x * .031 + i)); g.lineTo(w, h); g.fill(); });
+  } else if (kind === 'forest') {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0e2a1c'); gr.addColorStop(1, '#020805'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let l = 0; l < 4; l++) for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(0,0,0,${.3 + l * .18})`; g.fillRect(R(-20, w), 0, R(10, 30) * (l + 1) * .6, h); }
+    for (let i = 0; i < 40; i++) { const x = R(0, w), y = R(h * .2, h * .9), r = R(2, 4); const gg = g.createRadialGradient(x, y, 0, x, y, r * 6); gg.addColorStop(0, 'rgba(210,255,120,.9)'); gg.addColorStop(1, 'rgba(210,255,120,0)'); g.fillStyle = gg; g.fillRect(x - r * 6, y - r * 6, r * 12, r * 12); }
+    g.fillStyle = 'rgba(200,255,220,.12)'; g.fillRect(0, h * .6, w, h * .1);
+  } else {
+    const gr = g.createLinearGradient(0, 0, 0, h * .55); gr.addColorStop(0, '#020616'); gr.addColorStop(1, '#122a66'); g.fillStyle = gr; g.fillRect(0, 0, w, h * .55);
+    g.fillStyle = '#06102a'; g.fillRect(0, h * .55, w, h * .45);
+    g.fillStyle = '#eef3ff'; g.beginPath(); g.arc(w * .4, h * .22, 46, 0, 7); g.fill();
+    for (let y = h * .56; y < h; y += 6) { const ww = R(10, 60) * (1 + (y - h * .55) / 200); g.fillStyle = `rgba(220,230,255,${R(.2, .7)})`; g.fillRect(w * .4 - ww / 2 + R(-6, 6), y, ww, 2); }
+    g.fillStyle = '#01030c'; g.beginPath(); g.moveTo(w * .6, h * .55); g.quadraticCurveTo(w * .78, h * .48, w, h * .53); g.lineTo(w, h * .55); g.fill();
+  }
+}
+
+{
+  const grid = $('[data-films]');
+  FILMS.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'film'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    b.innerHTML = `<canvas aria-hidden="true"></canvas><span class="f-tag"></span><span class="f-info"><h3></h3><p class="f-meta"></p></span>`;
+    $('.f-tag', b).textContent = f.tag; $('h3', b).textContent = f.title; $('.f-meta', b).textContent = f.meta;
+    paintPoster($('canvas', b), f.poster);
+    b.addEventListener('click', () => { selectFilm(f); scrollTo($('#seats')); });
+    b.addEventListener('mousemove', (e) => { if (!fine || reduced) return; const r = b.getBoundingClientRect(); gsap.to(b, { rotateY: ((e.clientX - r.left) / r.width - .5) * 10, rotateX: -((e.clientY - r.top) / r.height - .5) * 10, transformPerspective: 800, duration: .4 }); });
+    b.addEventListener('mouseleave', () => gsap.to(b, { rotateX: 0, rotateY: 0, duration: .6 }));
+    grid.appendChild(b); f.el = b;
+  });
+  const st = $('[data-showtimes]');
+  TIMES.forEach((t) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', t === booking.time ? 'true' : 'false');
+    b.addEventListener('click', () => { booking.time = t; $$('button', st).forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); updateHallTitle(); });
+    st.appendChild(b);
+  });
+}
+function updateHallTitle() {
+  $('[data-hall-film]').textContent = booking.film.title;
+  $('[data-hall-time]').textContent = 'Tonight, ' + booking.time;
+}
+function selectFilm(f) {
+  booking.film = f;
+  FILMS.forEach((x) => x.el.setAttribute('aria-pressed', x === f ? 'true' : 'false'));
+  hall && hall.setFilm(f.mode, f.light);
+  updateHallTitle();
+}
+
+/* ---------- intro ---------- */
+let intro = null;
+{
+  const canvas = $('[data-intro-canvas]');
+  const steps = [0, 1, 2].map((i) => $$(`[data-step="${i}"]`));
+  try { intro = createIntro(canvas, { mobile }); } catch (e) { console.warn(e); }
+  gsap.set([...steps[1], ...steps[2]], { autoAlpha: 0, y: 40 });
+  if (reduced) {
+    intro && intro.setProgress(.98);
+    gsap.set([...steps[0], ...steps[1]], { autoAlpha: 0 }); gsap.set(steps[2], { autoAlpha: 1, y: 0 });
+  } else {
+    gsap.from(steps[0], { autoAlpha: 0, y: 50, duration: 1.2, stagger: .12, ease: 'power3.out', delay: .2 });
+    const tl = gsap.timeline({ scrollTrigger: { trigger: '[data-intro]', start: 'top top', end: 'bottom bottom', scrub: true,
+      onUpdate: (s) => { intro && intro.setProgress(s.progress); $('[data-intro-bar]').style.transform = `scaleX(${s.progress})`; } } });
+    tl.to(steps[0], { autoAlpha: 0, y: -40, stagger: .03, duration: .12 }, .18)
+      .to('[data-cue]', { autoAlpha: 0, duration: .1 }, .1)
+      .to(steps[1], { autoAlpha: 1, y: 0, duration: .12 }, .34)
+      .to(steps[1], { autoAlpha: 0, y: -40, duration: .1 }, .62)
+      .to(steps[2], { autoAlpha: 1, y: 0, duration: .12 }, .76)
+      .to('.intro-shade', { opacity: 1.4, duration: .2 }, .8);
+    ScrollTrigger.create({ trigger: '[data-intro]', start: 'top bottom', end: 'bottom top', onToggle: (s) => intro && (s.isActive ? intro.start() : intro.stop()) });
+  }
+  $('[data-skip]').addEventListener('click', () => scrollTo($('#films')));
+}
+
+/* ---------- hall ---------- */
+let hall = null;
+const panel = {
+  seat: $('[data-pick-seat]'), meta: $('[data-pick-meta]'), back: $('[data-back]'), book: $('[data-book]'), food: $('[data-food]'), hint: $('[data-hint]')
+};
+function seatLabel(s) { return `Row ${s.row} · Seat ${s.num}`; }
+function onHover(s) {
+  if (booking.seat) return;
+  if (s && !s.booked) { panel.seat.textContent = seatLabel(s); panel.meta.textContent = `${TIERS[s.tier].name} · ${rwf(TIERS[s.tier].price)} · tap to sit here`; }
+  else if (s && s.booked) { panel.seat.textContent = seatLabel(s); panel.meta.textContent = 'Already taken'; }
+  else { panel.seat.textContent = 'Tap any red seat'; panel.meta.textContent = "You'll see the screen from that exact spot."; }
+}
+function onSelect(s) {
+  booking.seat = s; booking.food = null;
+  panel.seat.textContent = seatLabel(s);
+  panel.meta.textContent = `${TIERS[s.tier].name} · ${rwf(TIERS[s.tier].price)} · this is your view`;
+  panel.back.disabled = panel.book.disabled = panel.food.disabled = false;
+  panel.hint.classList.add('show'); setTimeout(() => panel.hint.classList.remove('show'), 3200);
+  $('[data-lights]').setAttribute('aria-pressed', 'true');
+}
+function initHall() {
+  if (hall) return;
+  try {
+    hall = createHall($('[data-hall-canvas]'), { mobile, onHover, onSelect });
+  } catch (e) { $('[data-hall-loading]').textContent = 'Your browser could not start 3D. Try Chrome or Safari.'; return; }
+  hall.setFilm(booking.film.mode, booking.film.light);
+  $('[data-hall-loading]').classList.add('done');
+  const free = hall.seats.length;
+  $('[data-seats]').dataset.count = free;
+  ScrollTrigger.create({ trigger: '#seats', start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? hall.start() : hall.stop()) });
+  if (ScrollTrigger.isInViewport && ScrollTrigger.isInViewport('#seats')) hall.start();
+}
+// build the hall when it gets near
+new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { initHall(); io.disconnect(); } }, { rootMargin: '120% 0px' }).observe($('#seats'));
+
+panel.back.addEventListener('click', () => {
+  booking.seat = null; hall.overview();
+  panel.back.disabled = panel.book.disabled = panel.food.disabled = true;
+  onHover(null); $('[data-lights]').setAttribute('aria-pressed', 'false');
+});
+$('[data-lights]').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+  hall && hall.setLights(!on);
+});
+$$('[data-tier]').forEach((b) => b.addEventListener('click', () => {
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  $$('[data-tier]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (booking.seat) panel.back.click();
+  hall && hall.setTier(on ? b.dataset.tier : null);
+}));
+
+/* ---------- dialogs ---------- */
+function openDlg(d) { d.showModal(); lenis && lenis.stop(); }
+function closeDlg(d) { d.close(); lenis && lenis.start(); }
+
+/* food */
+const MENU = [
+  { id: 'pop', em: '🍿', name: 'Popcorn, salted or caramel', note: 'Large tub', price: 3000 },
+  { id: 'bro', em: '🍢', name: 'Beef brochettes', note: '2 skewers with chips', price: 6000 },
+  { id: 'sam', em: '🥟', name: 'Samosas', note: '3 pieces, beef or veg', price: 2500 },
+  { id: 'piz', em: '🍕', name: 'Flatbread pizza', note: 'Cut into 6, easy in the dark', price: 8000 },
+  { id: 'jui', em: '🧃', name: 'Fresh passion juice', note: '500 ml', price: 2000 },
+  { id: 'cof', em: '☕', name: 'Rwandan coffee', note: 'Hot, with a lid', price: 1500 }
+];
+const cart = {};
+const foodDlg = $('[data-food-dlg]');
+{
+  const ul = $('[data-menu]');
+  MENU.forEach((m) => {
+    cart[m.id] = 0;
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="em" aria-hidden="true"></span><span><b></b><small></small></span><span class="qty"><button type="button" aria-label="Remove one">−</button><output>0</output><button type="button" aria-label="Add one">+</button></span>`;
+    $('.em', li).textContent = m.em; $('b', li).textContent = m.name; $('small', li).textContent = `${m.note} · ${rwf(m.price)}`;
+    const [minus, plus] = $$('button', li), out = $('output', li);
+    const set = (n) => { cart[m.id] = Math.max(0, Math.min(9, n)); out.textContent = cart[m.id]; li.classList.toggle('has', cart[m.id] > 0); total(); };
+    minus.addEventListener('click', () => set(cart[m.id] - 1)); plus.addEventListener('click', () => set(cart[m.id] + 1));
+    ul.appendChild(li);
+  });
+  $$('[data-when]').forEach((b) => b.addEventListener('click', () => $$('[data-when]').forEach((x) => x.setAttribute('aria-checked', x === b ? 'true' : 'false'))));
+}
+function total() {
+  const t = MENU.reduce((a, m) => a + cart[m.id] * m.price, 0);
+  $('[data-food-total]').textContent = rwf(t); $('[data-food-send]').disabled = t === 0; return t;
+}
+panel.food.addEventListener('click', () => {
+  $('[data-food-seat]').textContent = `Row ${booking.seat.row}, Seat ${booking.seat.num}`;
+  $('.food', foodDlg).hidden = false; $('[data-track]').hidden = true; openDlg(foodDlg);
+});
+$$('[data-food-close]').forEach((b) => b.addEventListener('click', () => closeDlg(foodDlg)));
+$('[data-food-send]').addEventListener('click', () => {
+  const items = MENU.filter((m) => cart[m.id]).map((m) => `${cart[m.id]}× ${m.name.split(',')[0]}`);
+  const when = $('[data-when][aria-checked="true"]').dataset.when;
+  booking.food = { items, total: total(), when };
+  $('[data-track-no]').textContent = '#' + Math.floor(1000 + Math.random() * 8999);
+  $('.food', foodDlg).hidden = true; $('[data-track]').hidden = false;
+  const lis = $$('[data-st]'); lis.forEach((l) => l.classList.remove('on')); lis[0].classList.add('on');
+  $('[data-track-title]').textContent = when === 'Right now' ? 'On its way to your seat' : `Coming ${when.toLowerCase()}`;
+  // watch it arrive in the hall
+  setTimeout(() => {
+    closeDlg(foodDlg);
+    hall.deliver(booking.seat, (n) => { lis.forEach((l, i) => l.classList.toggle('on', i <= n)); if (n === 3) { panel.meta.textContent = `Food delivered to ${seatLabel(booking.seat)}. Enjoy the film.`; } });
+    panel.meta.textContent = 'Watch your order come up the aisle…';
+  }, 1400);
+});
+
+/* ticket */
+const ticketDlg = $('[data-ticket]');
+panel.book.addEventListener('click', () => {
+  const s = booking.seat, f = booking.film, price = TIERS[s.tier].price;
+  const d = new Date(); const date = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const code = 'INY-' + f.id.slice(0, 3).toUpperCase() + '-' + s.row + String(s.num).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  $('[data-t-film]').textContent = f.title; $('[data-t-date]').textContent = date; $('[data-t-time]').textContent = booking.time;
+  $('[data-t-row]').textContent = s.row; $('[data-t-seat]').textContent = s.num; $('[data-t-price]').textContent = rwf(price);
+  $('[data-t-code]').textContent = code;
+  const foodLine = $('[data-t-food]');
+  if (booking.food) { foodLine.hidden = false; foodLine.textContent = `Food: ${booking.food.items.join(', ')} (${rwf(booking.food.total)}), ${booking.food.when.toLowerCase()}`; } else foodLine.hidden = true;
+  const qr = qrcode(0, 'M'); qr.addData(`${code}|${f.title}|${date} ${booking.time}|Hall 1|Row ${s.row} Seat ${s.num}`); qr.make();
+  $('[data-t-qr]').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  booking.qr = qr; booking.code = code; booking.date = date;
+  openDlg(ticketDlg);
+  if (!reduced) {
+    gsap.fromTo('[data-ticket-card]', { y: 80, rotateX: 40, autoAlpha: 0 }, { y: 0, rotateX: 0, autoAlpha: 1, duration: 1, ease: 'power3.out', transformPerspective: 900 });
+    gsap.fromTo('.t-stamp', { scale: 2.4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .35, delay: .9, ease: 'back.out(3)' });
+  } else gsap.set('.t-stamp', { autoAlpha: 1 });
+});
+$('[data-close]').addEventListener('click', () => { closeDlg(ticketDlg); panel.back.click(); });
+ticketDlg.addEventListener('close', () => lenis && lenis.start());
+foodDlg.addEventListener('close', () => lenis && lenis.start());
+$('[data-save]').addEventListener('click', () => {
+  const s = booking.seat, f = booking.film, c = document.createElement('canvas'); c.width = 1200; c.height = 520;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 1200, 520);
+  g.fillStyle = '#7a7468'; g.font = '600 20px Inter, sans-serif'; g.fillText('INYENYERI · KIGALI UNIVERSE', 50, 70);
+  g.fillStyle = '#a3121f'; g.font = '84px Anton, Impact, sans-serif'; g.fillText(f.title.toUpperCase(), 50, 170, 820);
+  const cells = [['DATE', booking.date], ['TIME', booking.time], ['HALL', '1'], ['ROW', s.row], ['SEAT', String(s.num)], ['PRICE', rwf(TIERS[s.tier].price)]];
+  cells.forEach(([k, v], i) => { const x = 50 + (i % 3) * 270, y = 250 + Math.floor(i / 3) * 100; g.fillStyle = '#7a7468'; g.font = '600 16px Inter, sans-serif'; g.fillText(k, x, y); g.fillStyle = '#141210'; g.font = '800 34px Inter, sans-serif'; g.fillText(v, x, y + 42); });
+  if (booking.food) { g.fillStyle = '#4b463d'; g.font = '18px Inter, sans-serif'; g.fillText(('Food: ' + booking.food.items.join(', ')).slice(0, 90), 50, 480); }
+  g.setLineDash([10, 10]); g.strokeStyle = '#cfc7b4'; g.lineWidth = 3; g.beginPath(); g.moveTo(900, 0); g.lineTo(900, 520); g.stroke();
+  const n = booking.qr.getModuleCount(), cs = Math.floor(240 / n), ox = 1050 - (n * cs) / 2, oy = 120;
+  g.fillStyle = '#141210'; for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (booking.qr.isDark(r, q)) g.fillRect(ox + q * cs, oy + r * cs, cs, cs);
+  g.font = '600 16px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(booking.code, 1050, 420);
+  c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `inyenyeri-ticket-${s.row}${s.num}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+});
+
+/* ---------- scroll-lit text, counters, cards, cursor ---------- */
+{
+  const p = $('[data-lit]'); const words = p.textContent.split(' ');
+  p.textContent = '';
+  words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'w' + (/Inyenyeri|seat|dark\.?$/.test(w) ? ' g' : ''); s.textContent = w + ' '; p.appendChild(s); });
+  const spans = $$('.w', p);
+  if (reduced) spans.forEach((s) => s.classList.add('on'));
+  else ScrollTrigger.create({ trigger: p, start: 'top 80%', end: 'bottom 45%', scrub: true, onUpdate: (st) => { const n = Math.round(st.progress * spans.length); spans.forEach((s, i) => s.classList.toggle('on', i < n)); } });
+}
+$$('[data-count]').forEach((el) => {
+  ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => {
+    const to = +el.dataset.count || +(el.dataset.count = hall ? hall.seats.length : 168);
+    const o = { v: to > 2000 ? 2000 : 0 };
+    gsap.to(o, { v: to, duration: reduced ? 0 : 1.6, ease: 'power2.out', onUpdate: () => (el.textContent = Math.round(o.v)) });
+  } });
+});
+if (!reduced) {
+  $$('.cards .card').forEach((c, i) => gsap.from(c, { y: 60, autoAlpha: 0, duration: 1, delay: i * .08, ease: 'power3.out', scrollTrigger: { trigger: c, start: 'top 88%' } }));
+  gsap.from('.sec-head > *', { y: 40, autoAlpha: 0, stagger: .1, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.sec-head', start: 'top 85%' } });
+  gsap.from('.film', { y: 80, autoAlpha: 0, stagger: .08, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.film-grid', start: 'top 85%' } });
+}
+if (fine && !reduced) {
+  $$('.tilt').forEach((c) => {
+    c.addEventListener('mousemove', (e) => { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%');
+      gsap.to(c, { rotateY: (x - .5) * 8, rotateX: -(y - .5) * 8, transformPerspective: 900, duration: .4 }); });
+    c.addEventListener('mouseleave', () => gsap.to(c, { rotateX: 0, rotateY: 0, duration: .6 }));
+  });
+  $$('.magnetic').forEach((b) => {
+    b.addEventListener('mousemove', (e) => { const r = b.getBoundingClientRect(); gsap.to(b, { x: (e.clientX - r.left - r.width / 2) * .25, y: (e.clientY - r.top - r.height / 2) * .35, duration: .3 }); });
+    b.addEventListener('mouseleave', () => gsap.to(b, { x: 0, y: 0, duration: .5, ease: 'elastic.out(1,.4)' }));
+  });
+  const cur = $('.cursor'); const xTo = gsap.quickTo(cur, 'x', { duration: .25 }), yTo = gsap.quickTo(cur, 'y', { duration: .25 });
+  addEventListener('pointermove', (e) => { xTo(e.clientX); yTo(e.clientY); });
+  document.addEventListener('pointerover', (e) => cur.classList.toggle('big', !!e.target.closest('a,button,.film')));
+}
+updateHallTitle();
