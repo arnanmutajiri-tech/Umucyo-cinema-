@@ -1,4 +1,4 @@
-# Inyenyeri, Kigali Universe cinema (concept)
+# Umucyo, Kigali Universe cinema (concept)
 
 A concept website for a big new cinema in Kigali. Fly over the city at night to the cinema, pick a film, choose your seat in a full 3D hall and watch the screen from that exact seat, order food delivered to your row and seat, then get a ticket with a QR code.
 

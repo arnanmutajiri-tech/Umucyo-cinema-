@@ -33,7 +33,7 @@ function signTexture() {
   g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256);
   g.font = '170px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffc23a'; g.shadowColor = '#ffb000'; g.shadowBlur = 30;
-  g.fillText('INYENYERI', 512, 136);
+  g.fillText('UMUCYO', 512, 136);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 

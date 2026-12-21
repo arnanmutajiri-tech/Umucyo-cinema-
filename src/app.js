@@ -1,3 +1,4 @@
+import { initKit } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createIntro } from './intro.js';
 import { createHall, TIERS } from './hall.js';
@@ -283,7 +284,7 @@ $('[data-save]').addEventListener('click', () => {
   const s = booking.seat, f = booking.film, c = document.createElement('canvas'); c.width = 1200; c.height = 520;
   const g = c.getContext('2d');
   g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 1200, 520);
-  g.fillStyle = '#7a7468'; g.font = '600 20px Inter, sans-serif'; g.fillText('INYENYERI · KIGALI UNIVERSE', 50, 70);
+  g.fillStyle = '#7a7468'; g.font = '600 20px Inter, sans-serif'; g.fillText('UMUCYO · KIGALI UNIVERSE', 50, 70);
   g.fillStyle = '#a3121f'; g.font = '84px Anton, Impact, sans-serif'; g.fillText(f.title.toUpperCase(), 50, 170, 820);
   const cells = [['DATE', booking.date], ['TIME', booking.time], ['HALL', '1'], ['ROW', s.row], ['SEAT', String(s.num)], ['PRICE', rwf(TIERS[s.tier].price)]];
   cells.forEach(([k, v], i) => { const x = 50 + (i % 3) * 270, y = 250 + Math.floor(i / 3) * 100; g.fillStyle = '#7a7468'; g.font = '600 16px Inter, sans-serif'; g.fillText(k, x, y); g.fillStyle = '#141210'; g.font = '800 34px Inter, sans-serif'; g.fillText(v, x, y + 42); });
@@ -292,14 +293,14 @@ $('[data-save]').addEventListener('click', () => {
   const n = booking.qr.getModuleCount(), cs = Math.floor(240 / n), ox = 1050 - (n * cs) / 2, oy = 120;
   g.fillStyle = '#141210'; for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (booking.qr.isDark(r, q)) g.fillRect(ox + q * cs, oy + r * cs, cs, cs);
   g.font = '600 16px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(booking.code, 1050, 420);
-  c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `inyenyeri-ticket-${s.row}${s.num}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `umucyo-ticket-${s.row}${s.num}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
 });
 
 /* ---------- scroll-lit text, counters, cards, cursor ---------- */
 {
   const p = $('[data-lit]'); const words = p.textContent.split(' ');
   p.textContent = '';
-  words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'w' + (/Inyenyeri|seat|dark\.?$/.test(w) ? ' g' : ''); s.textContent = w + ' '; p.appendChild(s); });
+  words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'w' + (/Umucyo|seat|dark\.?$/.test(w) ? ' g' : ''); s.textContent = w + ' '; p.appendChild(s); });
   const spans = $$('.w', p);
   if (reduced) spans.forEach((s) => s.classList.add('on'));
   else ScrollTrigger.create({ trigger: p, start: 'top 80%', end: 'bottom 45%', scrub: true, onUpdate: (st) => { const n = Math.round(st.progress * spans.length); spans.forEach((s, i) => s.classList.toggle('on', i < n)); } });
@@ -332,3 +333,6 @@ if (fine && !reduced) {
   document.addEventListener('pointerover', (e) => cur.classList.toggle('big', !!e.target.closest('a,button,.film')));
 }
 updateHallTitle();
+
+/* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
+initKit({ lenis: () => lenis, cursor: false, magnetic: '.btn:not(.magnetic)', topLabel: 'Umucyo' });
