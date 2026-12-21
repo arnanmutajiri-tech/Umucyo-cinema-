@@ -221,6 +221,10 @@ section{position:relative}
 .pick-actions .btn{white-space:nowrap}
 @media (max-width:760px){.pick-actions{gap:.4rem}.pick-actions .btn{padding:.7rem .6rem;font-size:.82rem}.hall-hint{top:auto;bottom:11rem}}
 
+.food-card{display:flex;flex-direction:column;justify-content:flex-end;min-height:22rem;background:linear-gradient(180deg,rgba(7,8,12,.05) 0%,rgba(7,8,12,.55) 45%,rgba(7,8,12,.96) 78%),url(media/food-tray-s.webp) center 28%/cover}
+.food-card p{color:#cfcac0}
+.food-photo{display:block;width:calc(100% + 3rem);margin:-1.5rem -1.5rem 1.2rem;height:220px;object-fit:cover;object-position:center 40%;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+
 :root{--kit-bg:#07080c;--kit-ink:#f3efe6;--kit-accent:#f5b51b;--kit-on-accent:#111;--kit-font:var(--display)}
 :root{--kit-bg:#07080c;--kit-ink:#f3efe6;--kit-accent:#f5b51b;--kit-on-accent:#111;--kit-font:var(--display)}
 /* ===== peak kit (shared) ===== */
