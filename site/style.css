@@ -239,6 +239,19 @@ section{position:relative}
 .films>.wrap{position:relative}
 .popcorn{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
 
+/* film facts and how it works */
+.howto{padding:clamp(5rem,12vh,8rem) 0}
+.howto-title{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(2.6rem,6vw,5.6rem);line-height:.9}
+.film-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.4rem 0}
+.film-facts span{display:block;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.film-facts b{font-weight:600}
+.steps3{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:3rem;padding:0}
+.steps3 li{border:1px solid var(--line);border-radius:18px;padding:1.5rem;background:rgba(255,255,255,.03)}
+.steps3 b{color:var(--gold);font-size:.8rem;letter-spacing:.14em}
+.steps3 h3{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:1.8rem;line-height:1;margin:.6rem 0}
+.steps3 p{color:#cfcabf;font-size:.95rem}
+.howto-note{margin-top:1.4rem;color:var(--muted);font-size:.85rem}
+@media (max-width:900px){.film-facts{grid-template-columns:1fr 1fr}.steps3{grid-template-columns:1fr}}
 /* ===== peak kit (shared) ===== */
 .kit-loading body{overflow:hidden}
 .kit-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:none}
