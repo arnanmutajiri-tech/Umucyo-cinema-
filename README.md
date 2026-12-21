@@ -10,3 +10,5 @@ Built by Arnan Mutajiri.
 Stack: Three.js, GSAP + ScrollTrigger, Lenis, esbuild. Strict CSP and security headers in `site/vercel.json`.
 
 Not affiliated with Kigali Universe, Marvel Studios or any cinema operator. All films except Avengers: Doomsday are made up.
+
+Live: https://umucyo-cinema.vercel.app (deployed from the `site` folder on Vercel)
