@@ -1,8 +1,9 @@
 import { projector, popcorn } from './ambience.js';
 import { createPhoto3d } from './photo3d.js';
-import { initKit, scrubFilm } from './kit.js';
+import { initKit, scrubFilm, initFullView } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createHall, TIERS } from './hall.js';
+initFullView();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -376,6 +377,8 @@ scrubFilm(document.querySelector('section[data-film]'), { src: 'media/inside-scr
       btn.remove(); box.append(fr);
     };
     btn.addEventListener('click', () => { mount(true); });
+    // once you scroll away from the player, give the keyboard back to the page (so F works again)
+    addEventListener('scroll', () => { const f = document.activeElement; if (f && f.tagName === 'IFRAME') { f.blur(); window.focus(); } }, { passive: true });
     // starts by itself (muted) when you reach the hall, pauses when you leave
     if (!reduced) ScrollTrigger.create({ trigger: sec, start: 'top 45%', end: 'bottom 30%',
       onEnter: () => (fr ? cmd('playVideo') : mount(true)), onEnterBack: () => fr && cmd('playVideo'),
