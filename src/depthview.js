@@ -114,11 +114,11 @@ export function createDepthView(host, { layers, mobile = false, amount = 1, vign
     preload(i) { load(i); },
     setCamera(fx, fy, z) { override = { fx, fy, z }; if (!running) draw(); },
     // where a point of the image (u, v with v up, 0..1) lands on screen, ignoring depth
-    project(u, v) {
+    project(u, v, d = .6) {
       const c = cache[idx]; const ir = c ? c.res : new THREE.Vector2(16, 9);
       const W = U.uRes.value.x, H = U.uRes.value.y, ra = W / H, ri = ir.x / ir.y;
       const f = override ? [override.fx, override.fy] : (layers[idx].focus || [.5, .5]);
-      const am = layers[idx].amount ?? amount, z = override ? override.z : za, s = 1 + z * (.22 + .6 * .55 * am);
+      const am = layers[idx].amount ?? amount, z = override ? override.z : za, s = 1 + z * (.22 + d * .55 * am);
       let cu = (u - f[0]) * s + f[0], cv = (v - f[1]) * s + f[1];
       let sx = cu, sy = cv;
       if (ra > ri) sy = (cv - .5) * ra / ri + .5; else sx = (cu - .5) * ri / ra + .5;

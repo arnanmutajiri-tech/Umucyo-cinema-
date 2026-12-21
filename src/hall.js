@@ -52,7 +52,13 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
   const camera = new THREE.PerspectiveCamera(52, 1, .05, 200);
 
   // room
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a1216, roughness: .9 });
+  // real acoustic wall photo (Arnan's image), its gold strips glow through emissive
+  const wallTex = new THREE.TextureLoader().load(mobile ? 'img/hd/cinema-wall-m.webp' : 'img/hd/cinema-wall.webp');
+  wallTex.colorSpace = THREE.SRGBColorSpace; wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(2, 1);
+  wallTex.anisotropy = 8;
+  const backTex = wallTex.clone(); backTex.repeat.set(1.5, 1);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, map: wallTex, emissive: 0xffffff, emissiveMap: wallTex, emissiveIntensity: .55, roughness: .85 });
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x8a8a8a, map: backTex, emissive: 0xffffff, emissiveMap: backTex, emissiveIntensity: .45, roughness: .85 });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x14080b, roughness: 1 });
   const room = new THREE.Group(); scene.add(room);
   const W = 26, D = 34, H = 14;
@@ -63,7 +69,7 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(D, H), wallMat);
     wall.rotation.y = -s * Math.PI / 2; wall.position.set(s * W / 2, H / 2, 2); room.add(wall);
   });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), wallMat); back.position.set(0, H / 2, 2 + D / 2); back.rotation.y = Math.PI; room.add(back);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backMat); back.position.set(0, H / 2, 2 + D / 2); back.rotation.y = Math.PI; room.add(back);
   const front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 1 }));
   front.position.set(0, H / 2, SCREEN.z - .3); room.add(front);
 
@@ -72,12 +78,12 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     const n = 2 * 26, slat = new THREE.InstancedMesh(new THREE.BoxGeometry(.18, H - 2, .5), new THREE.MeshStandardMaterial({ color: 0x2a1a1e, roughness: .7 }), n);
     const m = new THREE.Object3D(); let k = 0;
     [-1, 1].forEach((s) => { for (let i = 0; i < 26; i++) { m.position.set(s * (W / 2 - .3), H / 2, SCREEN.z + 2 + i * 1.2); m.updateMatrix(); slat.setMatrixAt(k++, m.matrix); } });
-    room.add(slat);
+    slat.visible = false; room.add(slat); // the wall photo has its own panels now
   }
 
   // wall sconces with light washes (the warm "cones" up the walls)
-  const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .9 });
-  const sconces = [];
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .4 });
+  const sconces = [], leds = [];
   [-1, 1].forEach((s) => {
     for (let i = 0; i < 5; i++) {
       const z = SCREEN.z + 5 + i * 5.6;
@@ -123,6 +129,7 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
       const riser = new THREE.Mesh(new THREE.BoxGeometry(W - 2, rowY(r), (rowZ(r) - rowZ(r - 1)) + 40), floorMat);
       riser.position.set(0, rowY(r) / 2, rowZ(r) + 20 - .8); room.add(riser);
       const led = new THREE.Mesh(new THREE.BoxGeometry(1.2, .04, .04), new THREE.MeshBasicMaterial({ color: 0xffb040 }));
+      led.userData.c0 = led.material.color.clone(); leds.push(led);
       [-1, 1].forEach((s) => { const l = led.clone(); l.position.set(s * (W / 2 - 2.2), rowY(r) + .03, rowZ(r) - .8); room.add(l); });
     }
     for (let i = 0; i < per; i++) {
@@ -249,9 +256,13 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     sconces.forEach((o) => {
       if (o.isPointLight) o.intensity = 6 * state.lights;
       else if (o.isSpotLight) o.intensity = 70 * state.lights;
-      else if (o.material === glowMat) o.material.opacity = .15 + .75 * state.lights;
+      else if (o.material === glowMat) o.material.opacity = .4 * state.lights;
+      else if (o.material && o.material.isMeshBasicMaterial) { o.material.color.copy(o.userData.c0 || (o.userData.c0 = o.material.color.clone())).multiplyScalar(state.lights); }
     });
-    amb.intensity = .3 + .9 * state.lights;
+    leds.forEach((o) => o.material.color.copy(o.userData.c0).multiplyScalar(state.lights));
+    // lights off = truly dark: only the screen (and its spill) stays lit
+    wallMat.emissiveIntensity = .55 * state.lights; backMat.emissiveIntensity = .45 * state.lights;
+    amb.intensity = .02 + 1.18 * state.lights;
     const flicker = .85 + .15 * Math.sin(t * 2.3) * Math.sin(t * 5.1);
     lc.copy(white).lerp(film.color, state.play);
     screenLight.color.copy(lc);
@@ -311,6 +322,14 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     deliver,
     setFilm,
     setLights,
+    // the screen's 4 corners in canvas pixels (TL, TR, BR, BL), for laying the trailer over it
+    screenQuad() {
+      const hw = SCREEN.w / 2, hh = SCREEN.h / 2, cz = SCREEN.z + hw * hw * .012, W2 = canvas.clientWidth, H2 = canvas.clientHeight;
+      return [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]].map(([x, y]) => {
+        const v = new THREE.Vector3(x, SCREEN.y + y, cz).project(camera);
+        return [(v.x + 1) / 2 * W2, (1 - v.y) / 2 * H2, v.z];
+      });
+    },
     setTier(t) { tierFilter = t; paint(); if (mode !== 'over') overview(); },
     overview() { selected = null; paint(); overview(); },
     lightsOn: () => state.lights > .5,

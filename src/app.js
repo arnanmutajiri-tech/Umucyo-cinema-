@@ -124,6 +124,7 @@ function selectFilm(f) {
   booking.film = f;
   FILMS.forEach((x) => x.el.setAttribute('aria-pressed', x === f ? 'true' : 'false'));
   hall && hall.setFilm(f.mode, f.light);
+  paintHallArt();
   beam.tint(f.light);
   updateHallTitle();
 }
@@ -211,6 +212,47 @@ function initHall() {
   ScrollTrigger.create({ trigger: '#seats', start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? hall.start() : hall.stop()) });
   if (ScrollTrigger.isInViewport && ScrollTrigger.isInViewport('#seats')) hall.start();
 }
+// the real hall photo comes first (depth push-in on scroll, tonight's film on its screen);
+// tapping it fades into the 3D hall where the camera flies to your seat
+const hallPhoto = $('[data-hall-photo]');
+let hallDV = null, hallOpen = false;
+function paintHallArt() {
+  const cv = $('[data-hp-art]'); if (!cv) return;
+  const f = booking.film, w = cv.width = 1200, h = cv.height = 420, g = cv.getContext('2d');
+  const c = '#' + f.light.toString(16).padStart(6, '0');
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b0710'); gr.addColorStop(.55, c); gr.addColorStop(1, '#120a08');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const rg = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * .6); rg.addColorStop(0, 'rgba(255,255,255,.35)'); rg.addColorStop(1, 'rgba(0,0,0,.4)');
+  g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '400 26px Inter, sans-serif'; g.fillText('NOW SHOWING · HALL 1 · ' + booking.time, w / 2, h * .26);
+  let size = 120; g.font = `400 ${size}px Anton, Impact, sans-serif`;
+  while (g.measureText(f.title.toUpperCase()).width > w * .86 && size > 40) { size -= 6; g.font = `400 ${size}px Anton, Impact, sans-serif`; }
+  g.fillText(f.title.toUpperCase(), w / 2, h * .56);
+}
+function placeHallScreen() {
+  if (!hallDV || hallOpen) return;
+  const [x0, y0] = hallDV.project(0, 1, 0), [x1, y1] = hallDV.project(1, 0, 0);
+  const el = $('.hp-screen'); el.style.left = x0 + 'px'; el.style.top = y0 + 'px'; el.style.width = (x1 - x0) + 'px'; el.style.height = (y1 - y0) + 'px';
+}
+function initHallPhoto() {
+  if (hallDV || !hallPhoto) return;
+  const b = 'img/hd/cinema-hall';
+  hallDV = createDepthView(hallPhoto, { layers: [{ src: b + '.webp', srcM: b + '-m.webp', depth: b + '-depth.png', focus: [.5, .66] }], mobile, amount: .6, vignette: .2, className: 'hp-dv' });
+  paintHallArt(); document.fonts && document.fonts.ready.then(paintHallArt);
+  ScrollTrigger.create({ trigger: '#seats', start: 'top bottom', end: 'top top', onUpdate: (s) => { hallDV.setZoom(s.progress * .75); placeHallScreen(); } });
+  gsap.ticker.add(placeHallScreen); addEventListener('resize', placeHallScreen);
+}
+function openHall() {
+  if (hallOpen || !hallPhoto) return; hallOpen = true;
+  hallPhoto.classList.add('gone'); gsap.ticker.remove(placeHallScreen);
+  setTimeout(() => { hallDV && hallDV.stop(); }, 1200);
+}
+if (hallPhoto) {
+  hallPhoto.addEventListener('click', openHall);
+  $$('[data-tier], [data-lights]').forEach((b) => b.addEventListener('click', openHall));
+  new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { initHallPhoto(); io.disconnect(); } }, { rootMargin: '150% 0px' }).observe($('#seats'));
+}
 // build the hall when it gets near
 new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { initHall(); io.disconnect(); } }, { rootMargin: '120% 0px' }).observe($('#seats'));
 
@@ -219,6 +261,46 @@ panel.back.addEventListener('click', () => {
   panel.back.disabled = panel.book.disabled = panel.food.disabled = true;
   onHover(null); $('[data-lights]').setAttribute('aria-pressed', 'false');
 });
+// Lights off: the projector comes on, the picture grows across the screen and the official trailer plays
+const hallTrailer = (() => {
+  const box = document.createElement('div'); box.className = 'hall-trailer'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<div class="ht-in"><div class="ht-flash"></div></div>';
+  $('.hall').appendChild(box);
+  const inner = $('.ht-in', box), BW = 1175, BH = 500; // 2.35:1, like the hall screen
+  let fr = null, on = false;
+  // homography: rectangle (0,0)-(BW,BH) onto quad q
+  function fit(q) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    const den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
+    const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+    const m = [a / BW, d / BW, 0, g / BW, b / BH, e / BH, 0, h / BH, 0, 0, 1, 0, x0, y0, 0, 1];
+    box.style.transform = `matrix3d(${m.map((v) => +v.toFixed(8)).join(',')})`;
+  }
+  const tick = () => { if (hall && on) { const q = hall.screenQuad(); if (q.every((p) => p[2] < 1)) fit(q); } };
+  function start() {
+    if (on || !hall) return; on = true; tick(); gsap.ticker.add(tick);
+    box.classList.add('on');
+    gsap.fromTo(inner, { scaleX: .02, scaleY: .006, opacity: 0 }, { scaleX: 1, scaleY: 1, opacity: 1, duration: reduced ? .01 : 1.6, delay: reduced ? 0 : .9, ease: 'expo.out' });
+    gsap.fromTo($('.ht-flash', box), { opacity: 1 }, { opacity: 0, duration: reduced ? .01 : 2.4, delay: reduced ? 0 : 1.2, ease: 'power2.out' });
+    setTimeout(() => {
+      if (!on || fr) return;
+      fr = document.createElement('iframe'); fr.title = 'Avengers: Doomsday official trailer';
+      fr.allow = 'autoplay; encrypted-media; picture-in-picture'; fr.referrerPolicy = 'strict-origin-when-cross-origin';
+      fr.src = 'https://www.youtube-nocookie.com/embed/AVjdUMbaEsA?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&loop=1&playlist=AVjdUMbaEsA';
+      inner.prepend(fr);
+    }, reduced ? 0 : 1000);
+  }
+  function stop() {
+    if (!on) return; on = false; box.classList.remove('on'); gsap.ticker.remove(tick);
+    gsap.to(inner, { opacity: 0, scaleY: .006, duration: .5, ease: 'power2.in', onComplete: () => { if (!on && fr) { fr.remove(); fr = null; } } });
+  }
+  // follow the Lights button however it gets pressed (button, sitting down, other seats)
+  new MutationObserver(() => ($('[data-lights]').getAttribute('aria-pressed') === 'true' ? start() : stop())).observe($('[data-lights]'), { attributes: true, attributeFilter: ['aria-pressed'] });
+  ScrollTrigger.create({ trigger: '#seats', start: 'top bottom', end: 'bottom top', onLeave: stop, onLeaveBack: stop,
+    onEnter: () => $('[data-lights]').getAttribute('aria-pressed') === 'true' && start(), onEnterBack: () => $('[data-lights]').getAttribute('aria-pressed') === 'true' && start() });
+  return { start, stop };
+})();
 $('[data-lights]').addEventListener('click', (e) => {
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
