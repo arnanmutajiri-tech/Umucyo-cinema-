@@ -232,6 +232,13 @@ section{position:relative}
 :root{--kit-bg:#07080c;--kit-ink:#f3efe6;--kit-accent:#f5b51b;--kit-on-accent:#111;--kit-font:var(--display)}
 :root{--kit-bg:#07080c;--kit-ink:#f3efe6;--kit-accent:#f5b51b;--kit-on-accent:#111;--kit-font:var(--display)}
 :root{--kit-bg:#07080c;--kit-ink:#f3efe6;--kit-accent:#f5b51b;--kit-on-accent:#111;--kit-font:var(--display)}
+/* ===== projector beam, film tint, popcorn ===== */
+.films{position:relative;isolation:isolate;--tint:#a37bff;transition:background-color .8s}
+.films::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 55% at 50% 100%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 70%);transition:background .8s}
+.beam{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;mix-blend-mode:screen}
+.films>.wrap{position:relative}
+.popcorn{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+
 /* ===== peak kit (shared) ===== */
 .kit-loading body{overflow:hidden}
 .kit-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:none}

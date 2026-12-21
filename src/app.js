@@ -1,3 +1,4 @@
+import { projector, popcorn } from './ambience.js';
 import { initKit, scrubFilm } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createIntro } from './intro.js';
@@ -78,6 +79,8 @@ function paintPoster(cv, kind) {
   }
 }
 
+const beam = projector($('#films'));
+beam.tint(FILMS[0].light);
 {
   const grid = $('[data-films]');
   FILMS.forEach((f, i) => {
@@ -87,6 +90,8 @@ function paintPoster(cv, kind) {
     $('.f-tag', b).textContent = f.tag; $('h3', b).textContent = f.title; $('.f-meta', b).textContent = f.meta;
     paintPoster($('canvas', b), f.poster);
     b.addEventListener('click', () => { selectFilm(f); scrollTo($('#seats')); });
+    b.addEventListener('pointerenter', () => beam.tint(f.light));
+    b.addEventListener('pointerleave', () => beam.tint(booking.film.light));
     b.addEventListener('mousemove', (e) => { if (!fine || reduced) return; const r = b.getBoundingClientRect(); gsap.to(b, { rotateY: ((e.clientX - r.left) / r.width - .5) * 10, rotateX: -((e.clientY - r.top) / r.height - .5) * 10, transformPerspective: 800, duration: .4 }); });
     b.addEventListener('mouseleave', () => gsap.to(b, { rotateX: 0, rotateY: 0, duration: .6 }));
     grid.appendChild(b); f.el = b;
@@ -106,6 +111,7 @@ function selectFilm(f) {
   booking.film = f;
   FILMS.forEach((x) => x.el.setAttribute('aria-pressed', x === f ? 'true' : 'false'));
   hall && hall.setFilm(f.mode, f.light);
+  beam.tint(f.light);
   updateHallTitle();
 }
 
@@ -220,6 +226,7 @@ const cart = {};
 const foodDlg = $('[data-food-dlg]');
 {
   const ul = $('[data-menu]');
+  const pop = popcorn(foodDlg);
   MENU.forEach((m) => {
     cart[m.id] = 0;
     const li = document.createElement('li');
@@ -227,7 +234,7 @@ const foodDlg = $('[data-food-dlg]');
     $('.em', li).textContent = m.em; $('b', li).textContent = m.name; $('small', li).textContent = `${m.note} · ${rwf(m.price)}`;
     const [minus, plus] = $$('button', li), out = $('output', li);
     const set = (n) => { cart[m.id] = Math.max(0, Math.min(9, n)); out.textContent = cart[m.id]; li.classList.toggle('has', cart[m.id] > 0); total(); };
-    minus.addEventListener('click', () => set(cart[m.id] - 1)); plus.addEventListener('click', () => set(cart[m.id] + 1));
+    minus.addEventListener('click', () => set(cart[m.id] - 1)); plus.addEventListener('click', () => { set(cart[m.id] + 1); pop(plus); });
     ul.appendChild(li);
   });
   $$('[data-when]').forEach((b) => b.addEventListener('click', () => $$('[data-when]').forEach((x) => x.setAttribute('aria-checked', x === b ? 'true' : 'false'))));
