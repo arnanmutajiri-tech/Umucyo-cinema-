@@ -146,7 +146,6 @@ let intro = null;
       .to('.intro-shade', { opacity: 1.4, duration: .2 }, .8);
     ScrollTrigger.create({ trigger: '[data-intro]', start: 'top bottom', end: 'bottom top', onToggle: (s) => intro && (s.isActive ? intro.start() : intro.stop()) });
   }
-  $('[data-skip]').addEventListener('click', () => scrollTo($('#films')));
 }
 
 /* ---------- visit: looping arrival clip, loaded near the viewport ---------- */
