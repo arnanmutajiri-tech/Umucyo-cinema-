@@ -1,3 +1,4 @@
+import { createDepthView } from './depthview.js';
 import { projector, popcorn } from './ambience.js';
 import { createPhoto3d } from './photo3d.js';
 import { initKit, scrubFilm, initFullView } from './kit.js';
@@ -80,6 +81,16 @@ function paintPoster(cv, kind) {
   }
 }
 
+// real poster art with depth motion: pushes in on hover, layers follow the mouse
+const POSTER_IMG = { hills: 'poster-thousand-hills', forest: 'poster-nyungwe', lake: 'poster-kivu-blue' };
+function posterPhoto(b, f) {
+  const n = POSTER_IMG[f.poster], base = 'img/hd/' + n;
+  $('canvas', b).remove();
+  const dv = createDepthView(b, { layers: [{ src: base + '.webp', srcM: base + '-m.webp', depth: base + '-depth.png', focus: [.5, .55] }], mobile: !fine, amount: .55, vignette: .12, className: 'poster-dv' });
+  const z = { v: .12 }; dv.setZoom(z.v);
+  b.addEventListener('pointerenter', () => gsap.to(z, { v: .7, duration: 1.4, ease: 'power2.out', onUpdate: () => dv.setZoom(z.v) }));
+  b.addEventListener('pointerleave', () => gsap.to(z, { v: .12, duration: 1, ease: 'power2.out', onUpdate: () => dv.setZoom(z.v) }));
+}
 const beam = projector($('#films'));
 beam.tint(FILMS[0].light);
 {
@@ -89,13 +100,14 @@ beam.tint(FILMS[0].light);
     b.type = 'button'; b.className = 'film'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
     b.innerHTML = `<canvas aria-hidden="true"></canvas><span class="f-tag"></span><span class="f-info"><h3></h3><p class="f-meta"></p></span>`;
     $('.f-tag', b).textContent = f.tag; $('h3', b).textContent = f.title; $('.f-meta', b).textContent = f.meta;
-    paintPoster($('canvas', b), f.poster);
+    if (f.poster === 'doom') paintPoster($('canvas', b), f.poster);
     b.addEventListener('click', () => { selectFilm(f); scrollTo($('#seats')); });
     b.addEventListener('pointerenter', () => beam.tint(f.light));
     b.addEventListener('pointerleave', () => beam.tint(booking.film.light));
     b.addEventListener('mousemove', (e) => { if (!fine || reduced) return; const r = b.getBoundingClientRect(); gsap.to(b, { rotateY: ((e.clientX - r.left) / r.width - .5) * 10, rotateX: -((e.clientY - r.top) / r.height - .5) * 10, transformPerspective: 800, duration: .4 }); });
     b.addEventListener('mouseleave', () => gsap.to(b, { rotateX: 0, rotateY: 0, duration: .6 }));
     grid.appendChild(b); f.el = b;
+    if (f.poster !== 'doom') posterPhoto(b, f);
   });
   const st = $('[data-showtimes]');
   TIMES.forEach((t) => {

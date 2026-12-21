@@ -61,7 +61,7 @@ export function createPhoto3d(box, { mobile }) {
   const pscene = new THREE.Scene(); pscene.add(bokeh);
   const cam = new THREE.PerspectiveCamera(50, 1, .1, 50); cam.position.z = 4;
 
-  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.Texture(img);
   let ready = false;
   const onImg = () => { tex.image = img; tex.needsUpdate = true; U.uImg.value = tex; U.uImgRes.value.set(img.naturalWidth, img.naturalHeight); ready = true; box.classList.add('gl-on'); draw(); };
   // <picture> may swap the source; follow it
