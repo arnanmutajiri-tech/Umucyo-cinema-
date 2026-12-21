@@ -1,4 +1,4 @@
-import { initKit } from './kit.js';
+import { initKit, scrubFilm } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createIntro } from './intro.js';
 import { createHall, TIERS } from './hall.js';
@@ -336,3 +336,6 @@ updateHallTitle();
 
 /* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
 initKit({ lenis: () => lenis, cursor: false, magnetic: '.btn:not(.magnetic)', topLabel: 'Umucyo' });
+
+/* walk-inside film between the films and the 3D hall; the lights go down at the end */
+scrubFilm(document.querySelector('section[data-film]'), { src: 'media/inside-scrub.mp4', srcMobile: 'media/inside-scrub-m.mp4', flash: '#07080c', steps: [[0, .3], [.3, .62], [.62, .92]] });
