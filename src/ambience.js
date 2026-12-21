@@ -2,11 +2,12 @@
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
-export function projector(section) {
+export function projector(section, color) {
   const cv = document.createElement('canvas'); cv.className = 'beam'; cv.setAttribute('aria-hidden', 'true');
   section.prepend(cv);
   const g = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, tint = [163, 123, 255], target = [163, 123, 255], mx = .5, sx = .5, on = false, raf = 0;
+  const c0 = color ? [(color >> 16) & 255, (color >> 8) & 255, color & 255] : [163, 123, 255];
+  let W = 0, H = 0, dpr = 1, tint = [...c0], target = [...c0], mx = .5, sx = .5, on = false, raf = 0;
   const dust = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, v: Math.random() * .2 + .05, ph: Math.random() * 6 }));
   const size = () => { dpr = Math.min(devicePixelRatio, 1.5); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
   size(); addEventListener('resize', size);

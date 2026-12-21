@@ -1,4 +1,5 @@
 import { projector, popcorn } from './ambience.js';
+import { createPhoto3d } from './photo3d.js';
 import { initKit, scrubFilm } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createHall, TIERS } from './hall.js';
@@ -123,17 +124,23 @@ let intro = null;
   let mx = 0, my = 0, pp = 0;
   const place = () => { const z = 1.04 + pp * .42; photo.style.transform = `translate(${-mx * 14}px,${-my * 10}px) scale(${z})`; photoBox.style.opacity = 1 - Math.min(1, Math.max(0, (pp - .74) / .08)); };
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; place(); }, { passive: true });
-  intro = { setProgress(p) { pp = p; place(); }, start() {}, stop() {} };
-  place();
+  // 3D: depth layers + drifting lights over the photo (falls back to the plain photo)
+  let gl = null;
+  if (!reduced) try { gl = createPhoto3d(photoBox, { mobile }); } catch (e) { console.warn(e); }
+  intro = { setProgress(p) { pp = p; place(); gl && gl.setProgress(p); }, start() { gl && gl.start(); }, stop() { gl && gl.stop(); } };
+  place(); intro.start();
   // real arrival footage: fades in over the 3D fly-in, scrubbed by scroll
   const vid = $('[data-intro-video]');
-  vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4';
+  // the arrival film starts loading once the page has opened (not before the first screen)
+  let vidSet = false;
+  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; };
+  if (document.readyState === 'complete') setTimeout(loadVid, 1200); else addEventListener('load', () => setTimeout(loadVid, 1200), { once: true });
   let want = 0, busy = false;
   const seek = () => { if (busy || !vid.duration) return; const t = want * (vid.duration - .05); if (Math.abs(vid.currentTime - t) < .02) return; busy = true; vid.currentTime = t; };
   vid.addEventListener('seeked', () => { busy = false; seek(); });
   vid.addEventListener('loadedmetadata', seek);
   const ssv = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const videoAt = (p) => { vid.style.opacity = ssv(p, .68, .8); want = ssv(p, .7, .99); seek(); };
+  const videoAt = (p) => { if (p > .2) loadVid(); vid.style.opacity = ssv(p, .68, .8); want = ssv(p, .7, .99); seek(); };
   gsap.set([...steps[1], ...steps[2]], { autoAlpha: 0, y: 40 });
   if (reduced) {
     intro && intro.setProgress(.98); vid.poster = 'media/arrive-end.jpg'; vid.removeAttribute('src'); vid.style.opacity = 1;
@@ -349,3 +356,29 @@ initKit({ lenis: () => lenis, cursor: false, magnetic: '.btn:not(.magnetic)', to
 
 /* walk-inside film between the films and the 3D hall; the lights go down at the end */
 scrubFilm(document.querySelector('section[data-film]'), { src: 'media/inside-scrub.mp4', srcMobile: 'media/inside-scrub-m.mp4', flash: '#07080c', steps: [[0, .3], [.3, .62], [.62, .92]] });
+
+/* Hall 1: the official Avengers: Doomsday trailer on the big screen (Marvel Entertainment, YouTube) */
+{
+  const sec = $('[data-trailer]');
+  if (sec) {
+    try { projector(sec, 0xd8503c); } catch (e) { console.warn(e); }
+    const box = $('[data-yt]', sec), btn = $('[data-yt-play]', sec);
+    const ID = 'AVjdUMbaEsA';
+    let fr = null;
+    const cmd = (func) => fr && fr.contentWindow && fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube-nocookie.com');
+    const mount = (auto) => {
+      if (fr) return;
+      fr = document.createElement('iframe');
+      fr.title = 'Avengers: Doomsday official trailer';
+      fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
+      fr.src = `https://www.youtube-nocookie.com/embed/${ID}?autoplay=${auto ? 1 : 0}&mute=1&playsinline=1&rel=0&enablejsapi=1`;
+      btn.remove(); box.append(fr);
+    };
+    btn.addEventListener('click', () => { mount(true); });
+    // starts by itself (muted) when you reach the hall, pauses when you leave
+    if (!reduced) ScrollTrigger.create({ trigger: sec, start: 'top 45%', end: 'bottom 30%',
+      onEnter: () => (fr ? cmd('playVideo') : mount(true)), onEnterBack: () => fr && cmd('playVideo'),
+      onLeave: () => cmd('pauseVideo'), onLeaveBack: () => cmd('pauseVideo') });
+  }
+}

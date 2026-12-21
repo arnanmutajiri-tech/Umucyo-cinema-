@@ -33,7 +33,7 @@
   <section class="intro" data-intro aria-label="Intro">
     <div class="intro-stage">
       <div class="intro-photo" data-intro-photo><picture><source media="(max-width: 820px)" srcset="media/universe-m.webp"><img src="media/universe.webp" alt="Kigali Universe at blue hour, with the rooftop terrace and a big screen" fetchpriority="high" decoding="async"></picture></div>
-      <video class="intro-video" data-intro-video muted playsinline preload="auto" poster="media/arrive-start.jpg" aria-hidden="true" tabindex="-1"></video>
+      <video class="intro-video" data-intro-video muted playsinline preload="none" poster="media/arrive-start.jpg" aria-hidden="true" tabindex="-1"></video>
       <div class="intro-shade"></div>
       <div class="intro-copy">
         <p class="kicker"><span class="pill">Concept</span> Kigali, Rwanda</p>
@@ -92,7 +92,7 @@
 
   <section class="sfilm" id="inside" data-film aria-label="Walk inside">
     <div class="film-stage">
-      <video muted playsinline preload="auto" poster="media/inside-start.jpg" aria-hidden="true" tabindex="-1"></video>
+      <video muted playsinline preload="none" poster="media/inside-start.jpg" aria-hidden="true" tabindex="-1"></video>
       <div class="film-shade"></div>
       <div class="film-copy">
         <div class="film-steps">
@@ -104,6 +104,20 @@
       <p class="film-cue">Scroll</p>
       <div class="film-flash"></div>
       <div class="film-bar"><i></i></div>
+    </div>
+  </section>
+
+  <section class="trailer" id="trailer" data-trailer aria-label="Now on screen: the official Avengers: Doomsday trailer">
+    <div class="wrap">
+      <p class="kicker">Hall 1 · Now on screen</p>
+      <h2 class="trl-h">Lights down.<br><span class="gold">Doomsday is up.</span></h2>
+      <div class="trl-room">
+        <div class="trl-screen" data-yt>
+          <button type="button" class="trl-play" data-yt-play><span aria-hidden="true">▶</span>Play the official trailer</button>
+        </div>
+        <div class="trl-seats" aria-hidden="true"></div>
+      </div>
+      <p class="trl-note">Official trailer from Marvel Entertainment on YouTube. It starts muted; use the player to turn the sound on. Avengers: Doomsday opened in cinemas on 18 December 2026.</p>
     </div>
   </section>
 
