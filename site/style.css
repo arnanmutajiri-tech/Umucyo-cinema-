@@ -52,6 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .intro{position:relative;height:420vh}
 .intro-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 .intro-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
 .intro-shade{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 100%,rgba(0,0,0,.65),transparent 60%);pointer-events:none}
 .intro-copy{position:absolute;left:clamp(1.2rem,6vw,6rem);right:clamp(1.2rem,6vw,6rem);bottom:clamp(4.5rem,12vh,8rem)}
 .intro-copy .kicker{color:#cfcac0;margin-bottom:1.2rem}
@@ -136,7 +137,10 @@ section{position:relative}
 .card p{color:var(--muted);font-size:.95rem}
 
 /* visit */
-.visit{padding:4rem 0 clamp(6rem,14vh,9rem)}
+.visit{position:relative;overflow:hidden;padding:clamp(10rem,34vh,20rem) 0 clamp(6rem,14vh,9rem)}
+.visit-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.visit-shade{position:absolute;inset:0;background:linear-gradient(180deg,var(--bg,#07080c) 0%,rgba(7,8,12,.35) 30%,rgba(7,8,12,.7) 65%,var(--bg,#07080c) 100%)}
+.visit .wrap{position:relative}
 .visit-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:3rem;align-items:end}
 @media (max-width:900px){.visit-grid{grid-template-columns:1fr}}
 .visit h2{max-width:none}

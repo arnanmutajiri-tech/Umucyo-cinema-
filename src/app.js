@@ -114,14 +114,23 @@ let intro = null;
   const canvas = $('[data-intro-canvas]');
   const steps = [0, 1, 2].map((i) => $$(`[data-step="${i}"]`));
   try { intro = createIntro(canvas, { mobile }); } catch (e) { console.warn(e); }
+  // real arrival footage: fades in over the 3D fly-in, scrubbed by scroll
+  const vid = $('[data-intro-video]');
+  vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4';
+  let want = 0, busy = false;
+  const seek = () => { if (busy || !vid.duration) return; const t = want * (vid.duration - .05); if (Math.abs(vid.currentTime - t) < .02) return; busy = true; vid.currentTime = t; };
+  vid.addEventListener('seeked', () => { busy = false; seek(); });
+  vid.addEventListener('loadedmetadata', seek);
+  const ssv = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const videoAt = (p) => { vid.style.opacity = ssv(p, .68, .8); want = ssv(p, .7, .99); seek(); };
   gsap.set([...steps[1], ...steps[2]], { autoAlpha: 0, y: 40 });
   if (reduced) {
-    intro && intro.setProgress(.98);
+    intro && intro.setProgress(.98); vid.poster = 'media/arrive-end.jpg'; vid.removeAttribute('src'); vid.style.opacity = 1;
     gsap.set([...steps[0], ...steps[1]], { autoAlpha: 0 }); gsap.set(steps[2], { autoAlpha: 1, y: 0 });
   } else {
     gsap.from(steps[0], { autoAlpha: 0, y: 50, duration: 1.2, stagger: .12, ease: 'power3.out', delay: .2 });
     const tl = gsap.timeline({ scrollTrigger: { trigger: '[data-intro]', start: 'top top', end: 'bottom bottom', scrub: true,
-      onUpdate: (s) => { intro && intro.setProgress(s.progress); $('[data-intro-bar]').style.transform = `scaleX(${s.progress})`; } } });
+      onUpdate: (s) => { intro && intro.setProgress(s.progress); videoAt(s.progress); $('[data-intro-bar]').style.transform = `scaleX(${s.progress})`; } } });
     tl.to(steps[0], { autoAlpha: 0, y: -40, stagger: .03, duration: .12 }, .18)
       .to('[data-cue]', { autoAlpha: 0, duration: .1 }, .1)
       .to(steps[1], { autoAlpha: 1, y: 0, duration: .12 }, .34)
@@ -131,6 +140,13 @@ let intro = null;
     ScrollTrigger.create({ trigger: '[data-intro]', start: 'top bottom', end: 'bottom top', onToggle: (s) => intro && (s.isActive ? intro.start() : intro.stop()) });
   }
   $('[data-skip]').addEventListener('click', () => scrollTo($('#films')));
+}
+
+/* ---------- visit: looping arrival clip, loaded near the viewport ---------- */
+{
+  const v = $('[data-visit-video]');
+  if (!reduced) ScrollTrigger.create({ trigger: '#visit', start: 'top 150%', end: 'bottom top',
+    onToggle: (s) => { if (s.isActive) { if (!v.src) v.src = mobile ? 'media/arrive-loop-m.mp4' : 'media/arrive-loop.mp4'; v.play().catch(() => {}); } else v.pause(); } });
 }
 
 /* ---------- hall ---------- */
