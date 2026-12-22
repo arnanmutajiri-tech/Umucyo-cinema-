@@ -144,15 +144,26 @@ let intro = null;
     const L = (n, focus, zoom) => ({ src: 'img/hd/' + n + '.webp', srcM: 'img/hd/' + n + '-m.webp', depth: 'img/hd/' + n + '-depth.png', focus, zoom });
     const dv = createDepthView(photoBox, { layers: [L('kigali-aerial', [.55, .62], 1.1), L('rooftop', [.62, .55], .8)], mobile, amount: .6, vignette: .25, className: 'intro-dv' });
     photoBox.classList.add('gl-on');
-    gl = { setProgress: (p) => dv.setProgress(Math.min(1, p / .74), .4), start: dv.start, stop: dv.stop };
+    // aerial photo (gentle push) → drone film flies down (scrubbed) → rooftop photo pushes in
+    const sm = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    gl = { setProgress: (p) => (p < .5 ? dv.setImage(0, sm(p, 0, .16) * .12) : dv.setImage(1, sm(p, .5, .74) * .8)), start: dv.start, stop: dv.stop };
   } catch (e) { console.warn(e); }
   intro = { setProgress(p) { pp = p; place(); gl && gl.setProgress(p); }, start() { gl && gl.start(); }, stop() { gl && gl.stop(); } };
   place(); intro.start();
+  // drone film between the two photos: starts on the aerial, ends on the rooftop, scrubbed by scroll
+  const drone = $('[data-intro-drone]');
+  let droneSet = false, dWant = 0, dBusy = false;
+  const loadDrone = () => { if (droneSet || reduced) return; droneSet = true; drone.preload = 'auto'; drone.src = mobile ? 'media/drone-scrub-m.mp4' : 'media/drone-scrub.mp4'; };
+  const dSeek = () => { if (dBusy || !drone.duration) return; const t = dWant * (drone.duration - .05); if (Math.abs(drone.currentTime - t) < .02) return; dBusy = true; drone.currentTime = t; };
+  drone.addEventListener('seeked', () => { dBusy = false; dSeek(); });
+  drone.addEventListener('loadedmetadata', dSeek);
+  const droneAt = (p) => { if (p > .02) loadDrone(); const a = Math.min(1, Math.max(0, (p - .13) / .04)) * (1 - Math.min(1, Math.max(0, (p - .49) / .03))); drone.style.opacity = a; dWant = Math.min(1, Math.max(0, (p - .16) / .32)); dSeek(); };
+  if (document.readyState === 'complete') setTimeout(loadDrone, 600); else addEventListener('load', () => setTimeout(loadDrone, 600), { once: true });
   // real arrival footage: fades in over the 3D fly-in, scrubbed by scroll
   const vid = $('[data-intro-video]');
   // the arrival film starts loading once the page has opened (not before the first screen)
   let vidSet = false;
-  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; };
+  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.preload = 'auto'; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; };
   if (document.readyState === 'complete') setTimeout(loadVid, 1200); else addEventListener('load', () => setTimeout(loadVid, 1200), { once: true });
   let want = 0, busy = false;
   const seek = () => { if (busy || !vid.duration) return; const t = want * (vid.duration - .05); if (Math.abs(vid.currentTime - t) < .02) return; busy = true; vid.currentTime = t; };
@@ -167,7 +178,7 @@ let intro = null;
   } else {
     gsap.from(steps[0], { autoAlpha: 0, y: 50, duration: 1.2, stagger: .12, ease: 'power3.out', delay: .2 });
     const tl = gsap.timeline({ scrollTrigger: { trigger: '[data-intro]', start: 'top top', end: 'bottom bottom', scrub: true,
-      onUpdate: (s) => { intro && intro.setProgress(s.progress); videoAt(s.progress); $('[data-intro-bar]').style.transform = `scaleX(${s.progress})`; } } });
+      onUpdate: (s) => { intro && intro.setProgress(s.progress); droneAt(s.progress); videoAt(s.progress); $('[data-intro-bar]').style.transform = `scaleX(${s.progress})`; } } });
     tl.to(steps[0], { autoAlpha: 0, y: -40, stagger: .03, duration: .12 }, .18)
       .to('[data-cue]', { autoAlpha: 0, duration: .1 }, .1)
       .to(steps[1], { autoAlpha: 1, y: 0, duration: .12 }, .34)
