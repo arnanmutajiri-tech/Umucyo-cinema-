@@ -184,7 +184,15 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
   // film state
   const state = { play: 0, lights: 1 };
   let film = { mode: 0, color: new THREE.Color(0xffa860) };
-  function setFilm(mode, hex) { film.mode = mode; film.color.setHex(hex); screenMat.uniforms.uMode.value = mode; }
+  const posterTex = {};
+  function setFilm(mode, hex, poster) {
+    film.mode = mode; film.color.setHex(hex); screenMat.uniforms.uMode.value = mode;
+    const u = screenMat.uniforms; u.uHasPoster.value = 0;
+    if (!poster) return;
+    const ready = (t) => { if (film.mode === mode) { u.uPoster.value = t; u.uHasPoster.value = 1; } };
+    if (posterTex[poster]) return ready(posterTex[poster]);
+    new THREE.TextureLoader().load(poster, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; posterTex[poster] = t; ready(t); });
+  }
   function setLights(on) {
     gsap.to(state, { lights: on ? 1 : 0, play: on ? (mode === 'seat' ? .9 : 0) : 1, duration: 1.6, ease: 'power2.inOut' });
   }

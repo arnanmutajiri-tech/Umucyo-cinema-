@@ -36,7 +36,7 @@ $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
 
 /* ---------- films ---------- */
 const FILMS = [
-  { id: 'doomsday', title: 'Avengers: Doomsday', short: 'Doomsday', meta: 'Action · Marvel Studios', tag: 'Number 1 this week', mode: 3, light: 0x8fbf6a, poster: 'doom' },
+  { id: 'doomsday', title: 'Avengers: Doomsday', short: 'Doomsday', meta: 'Action · Marvel Studios', tag: 'Number 1 this week', mode: 3, light: 0x8fbf6a, poster: 'doom', screen: 'img/hd/screen-doomsday.webp', poster2d: 'img/hd/poster-doomsday-raw.webp' },
   { id: 'hills', title: 'Thousand Hills', short: 'Thousand Hills', meta: 'Drama · 1h 58m', tag: 'Rwandan premiere', mode: 0, light: 0xffa860, poster: 'hills' },
   { id: 'nyungwe', title: 'Nyungwe After Dark', short: 'Nyungwe After Dark', meta: 'Thriller · 1h 44m', tag: 'New', mode: 1, light: 0x6fe0a0, poster: 'forest' },
   { id: 'kivu', title: 'Kivu Blue', short: 'Kivu Blue', meta: 'Romance · 1h 36m', tag: 'Date night', mode: 2, light: 0x6aa8ff, poster: 'lake' }
@@ -121,7 +121,7 @@ function updateHallTitle() {
 function selectFilm(f) {
   booking.film = f;
   FILMS.forEach((x) => x.el.setAttribute('aria-pressed', x === f ? 'true' : 'false'));
-  hall && hall.setFilm(f.mode, f.light);
+  hall && hall.setFilm(f.mode, f.light, f.screen);
   paintHallArt();
   beam.tint(f.light);
   updateHallTitle();
@@ -220,7 +220,7 @@ function initHall() {
   try {
     hall = createHall($('[data-hall-canvas]'), { mobile, onHover, onSelect });
   } catch (e) { $('[data-hall-loading]').textContent = 'Your browser could not start 3D. Try Chrome or Safari.'; return; }
-  hall.setFilm(booking.film.mode, booking.film.light);
+  hall.setFilm(booking.film.mode, booking.film.light, booking.film.screen);
   $('[data-hall-loading]').classList.add('done');
   const free = hall.seats.length;
   $('[data-seats]').dataset.count = free;
@@ -239,6 +239,17 @@ function paintHallArt() {
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
   const rg = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * .6); rg.addColorStop(0, 'rgba(255,255,255,.35)'); rg.addColorStop(1, 'rgba(0,0,0,.4)');
   g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  if (f.screen) {
+    // the film's own poster, uncropped, on a soft blurred copy of itself
+    const im = new Image(); im.onload = () => {
+      if (booking.film !== f) return;
+      const r = im.width / im.height;
+      g.filter = 'blur(28px) brightness(.55)'; g.drawImage(im, -40, -h * .9, w + 80, (w + 80) / r); g.filter = 'none';
+      const ph = h * .84, pw = ph * r;
+      g.filter = 'brightness(1.3)'; g.drawImage(im, (w - pw) / 2, h * .04, pw, ph); g.filter = 'none';
+    };
+    im.src = f.poster2d; return;
+  }
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '400 26px Inter, sans-serif'; g.fillText('NOW SHOWING · HALL 1 · ' + booking.time, w / 2, h * .26);
   let size = 120; g.font = `400 ${size}px Anton, Impact, sans-serif`;
