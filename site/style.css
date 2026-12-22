@@ -304,6 +304,7 @@ section{position:relative}
 .ht-in{position:absolute;inset:0;background:#000;opacity:0;overflow:hidden;box-shadow:0 0 120px 30px rgba(140,110,255,.35)}
 .ht-in iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .ht-flash{position:absolute;inset:0;background:radial-gradient(60% 80% at 50% 50%,#fff,rgba(220,210,255,.8) 40%,rgba(160,130,255,0) 75%);pointer-events:none;z-index:1}
+.intro-photo .intro-dv{position:absolute;inset:0;width:100%;height:100%;display:block}
 /* ===== peak kit (shared) ===== */
 .kit-loading body{overflow:hidden}
 .kit-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:none}

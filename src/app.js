@@ -1,6 +1,5 @@
 import { createDepthView } from './depthview.js';
 import { projector, popcorn } from './ambience.js';
-import { createPhoto3d } from './photo3d.js';
 import { initKit, scrubFilm, initFullView } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createHall, TIERS } from './hall.js';
@@ -139,8 +138,14 @@ let intro = null;
   const place = () => { const z = 1.04 + pp * .42; photo.style.transform = `translate(${-mx * 14}px,${-my * 10}px) scale(${z})`; photoBox.style.opacity = 1 - Math.min(1, Math.max(0, (pp - .74) / .08)); };
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; place(); }, { passive: true });
   // 3D: depth layers + drifting lights over the photo (falls back to the plain photo)
+  // Kigali from the air at dusk, then down onto the rooftop with the big screen (both push in with depth)
   let gl = null;
-  if (!reduced) try { gl = createPhoto3d(photoBox, { mobile }); } catch (e) { console.warn(e); }
+  if (!reduced) try {
+    const L = (n, focus, zoom) => ({ src: 'img/hd/' + n + '.webp', srcM: 'img/hd/' + n + '-m.webp', depth: 'img/hd/' + n + '-depth.png', focus, zoom });
+    const dv = createDepthView(photoBox, { layers: [L('kigali-aerial', [.55, .62], 1.1), L('rooftop', [.62, .55], .8)], mobile, amount: .6, vignette: .25, className: 'intro-dv' });
+    photoBox.classList.add('gl-on');
+    gl = { setProgress: (p) => dv.setProgress(Math.min(1, p / .74), .4), start: dv.start, stop: dv.stop };
+  } catch (e) { console.warn(e); }
   intro = { setProgress(p) { pp = p; place(); gl && gl.setProgress(p); }, start() { gl && gl.start(); }, stop() { gl && gl.stop(); } };
   place(); intro.start();
   // real arrival footage: fades in over the 3D fly-in, scrubbed by scroll
