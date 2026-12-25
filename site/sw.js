@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = 'fab22a5b61';
+var VERSION = 'ab68b01f94';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -14,6 +14,10 @@ var FILES = {
 "fonts/inter-400.woff2": ["8909904ab6","c"],
 "fonts/inter-600.woff2": ["f9a06e79cd","c"],
 "fonts/inter-800.woff2": ["a7d0a50f15","c"],
+"img/app/apple-touch-icon.png": ["ce23906416","p"],
+"img/app/icon-192.png": ["b1374a1f1e","p"],
+"img/app/icon-512.png": ["04617254f6","p"],
+"img/app/icon-maskable-512.png": ["fdcbfea13b","p"],
 "img/hd/cinema-hall-depth.png": ["4a205cb286","p"],
 "img/hd/cinema-hall-m.webp": ["a7740a99ea","p"],
 "img/hd/cinema-hall.webp": ["c5c3d71e6d","p"],
@@ -40,9 +44,10 @@ var FILES = {
 "img/hd/rooftop-m.webp": ["a57282580b","p"],
 "img/hd/rooftop.webp": ["f835213380","p"],
 "img/hd/screen-doomsday.webp": ["8b9e96089a","p"],
-"index.html": ["5f5559b063","c"],
-"js/app.js": ["9cb5c0b99a","c"],
+"index.html": ["e3bf359976","c"],
+"js/app.js": ["0b92730e3b","c"],
 "js/pwa.js": ["55fb175224","c"],
+"manifest.webmanifest": ["4f2343b6d3","c"],
 "media/arrive-end.jpg": ["361880b9c4","p"],
 "media/arrive-loop-m.mp4": ["93b54bb9cc","x"],
 "media/arrive-loop.mp4": ["1ecfbae7ba","x"],
@@ -61,7 +66,7 @@ var FILES = {
 "media/universe-depth.png": ["8e8b5a1e3f","p"],
 "media/universe-m.webp": ["3e93cd2faa","p"],
 "media/universe.webp": ["5c06fc94b1","p"],
-"style.css": ["01f0964c6d","c"],
+"style.css": ["967dcde595","c"],
 "vendor/ScrollTrigger.min.js": ["b5bb360661","c"],
 "vendor/gsap.min.js": ["3d1bea374a","c"],
 "vendor/lenis.min.js": ["68d061916e","c"]

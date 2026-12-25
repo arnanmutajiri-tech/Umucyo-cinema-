@@ -201,14 +201,26 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     gsap.to(cam.pos, { x: pos.x, y: pos.y, z: pos.z, duration: dur, ease: 'power3.inOut' });
     gsap.to(cam.tgt, { x: tgt.x, y: tgt.y, z: tgt.z, duration: dur, ease: 'power3.inOut' });
   }
+  // upright phones: widen the lens until the whole screen fits across, whatever the seat
+  const lens = { fov: 0 };
+  const seatFov = (eye) => {
+    if (camera.aspect >= 1) return baseFov();
+    const d = Math.hypot(eye.x * .85, eye.z - SCREEN.z), half = SCREEN.w * .53 / d / camera.aspect;
+    return Math.min(104, Math.max(72, THREE.MathUtils.radToDeg(2 * Math.atan(half))));
+  };
+  const baseFov = () => (camera.aspect < 1 ? OVER_FOV : 52);
+  const OVER_FOV = 72;
+  const zoomTo = (fov, dur) => gsap.to(lens, { fov, duration: dur, ease: 'power3.inOut', onUpdate: () => { camera.fov = lens.fov; camera.updateProjectionMatrix(); } });
   function sit(s) {
     selected = s; mode = 'seat'; paint();
     const eye = s.pos.clone().add(new THREE.Vector3(0, s.rec ? 1.05 : 1.18, .12));
+    lens.fov = camera.fov; zoomTo(seatFov(eye), 2.2);
     flyTo(eye, new THREE.Vector3(s.pos.x * .15, SCREEN.y - 1.5, SCREEN.z));
     gsap.to(state, { play: 1, lights: .15, duration: 2.2, ease: 'power2.inOut' });
     lookTo.x = lookTo.y = 0;
   }
   function overview() {
+    lens.fov = camera.fov; zoomTo(baseFov(), 1.8);
     mode = 'over'; flyTo(OVER.pos, OVER.tgt, 1.8);
     gsap.to(state, { play: 0, lights: 1, duration: 1.6 });
   }
@@ -221,6 +233,18 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(groups, false)[0];
     return hit ? hit.object.userData.list[hit.instanceId] : null;
+  }
+  // a fingertip is wider than a seat: take the closest free one within reach
+  const at = new THREE.Vector3();
+  function near(e) {
+    const r = canvas.getBoundingClientRect(); let best = null, d = mode === 'over' ? 26 : 34;
+    seats.forEach((s) => {
+      if (s.booked || s === selected) return;
+      at.copy(s.pos); at.y += .5; at.project(camera); if (at.z > 1) return;
+      const n = Math.hypot((at.x + 1) / 2 * r.width + r.left - e.clientX, (1 - at.y) / 2 * r.height + r.top - e.clientY);
+      if (n < d) { d = n; best = s; }
+    });
+    return best;
   }
   let down = null;
   canvas.addEventListener('pointermove', (e) => {
@@ -238,18 +262,21 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
   });
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: false }; });
   addEventListener('pointerup', () => { setTimeout(() => (down = null), 0); });
+  addEventListener('pointercancel', () => { down = null; }); // the finger turned into a page scroll
   canvas.addEventListener('click', (e) => {
     if (down && down.moved) return;
-    const s = pick(e);
+    let s = pick(e);
+    if (e.pointerType === 'touch' || (mobile && mode === 'over')) s = s && !s.booked ? s : near(e);
     if (s && !s.booked) { onSelect && onSelect(s); sit(s); }
   });
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    camera.fov = w < h ? 72 : 52; camera.updateProjectionMatrix();
-    OVER.pos.set(0, w < h ? 16 : 13.5, w < h ? 26 : 20);
-    if (mode === 'over') cam.pos.copy(OVER.pos);
+    camera.fov = mode === 'seat' ? seatFov(cam.pos) : baseFov(); camera.updateProjectionMatrix();
+    // upright phones look from higher up, so the rows spread out and a finger can hit one seat
+    if (w < h) { OVER.pos.set(0, 21, 17); OVER.tgt.set(0, -1, -.5); } else { OVER.pos.set(0, 13.5, 20); OVER.tgt.set(0, .6, -1.5); }
+    if (mode === 'over') { cam.pos.copy(OVER.pos); cam.tgt.copy(OVER.tgt); }
     composer && composer.setSize(w, h);
   }
   resize(); addEventListener('resize', resize);

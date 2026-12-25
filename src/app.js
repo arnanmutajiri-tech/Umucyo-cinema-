@@ -1,6 +1,6 @@
 import { createDepthView } from './depthview.js';
 import { projector, popcorn } from './ambience.js';
-import { initKit, scrubFilm, initFullView } from './kit.js';
+import { initKit, scrubFilm, initFullView, prime } from './kit.js';
 import qrcode from 'qrcode-generator';
 import { createHall, TIERS } from './hall.js';
 initFullView();
@@ -152,7 +152,7 @@ let intro = null;
   // drone film between the two photos: starts on the aerial, ends on the rooftop, scrubbed by scroll
   const drone = $('[data-intro-drone]');
   let droneSet = false, dWant = 0, dBusy = false;
-  const loadDrone = () => { if (droneSet || reduced) return; droneSet = true; drone.preload = 'auto'; drone.src = mobile ? 'media/drone-scrub-m.mp4' : 'media/drone-scrub.mp4'; };
+  const loadDrone = () => { if (droneSet || reduced) return; droneSet = true; drone.preload = 'auto'; drone.src = mobile ? 'media/drone-scrub-m.mp4' : 'media/drone-scrub.mp4'; prime(drone, () => { dBusy = false; dSeek(); }); };
   const dSeek = () => { if (dBusy || !drone.duration) return; const t = dWant * (drone.duration - .05); if (Math.abs(drone.currentTime - t) < .02) return; dBusy = true; drone.currentTime = t; };
   drone.addEventListener('seeked', () => { dBusy = false; dSeek(); });
   drone.addEventListener('loadedmetadata', dSeek);
@@ -162,7 +162,7 @@ let intro = null;
   const vid = $('[data-intro-video]');
   // the arrival film starts loading once the page has opened (not before the first screen)
   let vidSet = false;
-  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.preload = 'auto'; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; };
+  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.preload = 'auto'; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; prime(vid, () => { busy = false; seek(); }); };
   if (document.readyState === 'complete') setTimeout(loadVid, 1200); else addEventListener('load', () => setTimeout(loadVid, 1200), { once: true });
   let want = 0, busy = false;
   const seek = () => { if (busy || !vid.duration) return; const t = want * (vid.duration - .05); if (Math.abs(vid.currentTime - t) < .02) return; busy = true; vid.currentTime = t; };
@@ -473,7 +473,7 @@ if (fine && !reduced) {
 updateHallTitle();
 
 /* peak kit: loader, curtain jumps, section wipes, cursor, magnetic, progress ring, F for full view */
-initKit({ lenis: () => lenis, cursor: false, magnetic: '.btn:not(.magnetic)', topLabel: 'Umucyo' });
+initKit({ lenis: () => lenis, cursor: false, magnetic: '.btn:not(.magnetic)', topLabel: 'Umucyo', menuExtra: [['#trailer', 'Trailer'], ['#contact', 'Contact']] });
 
 /* walk-inside film between the films and the 3D hall; the lights go down at the end */
 scrubFilm(document.querySelector('section[data-film]'), { src: 'media/inside-scrub.mp4', srcMobile: 'media/inside-scrub-m.mp4', flash: '#07080c', steps: [[0, .3], [.3, .62], [.62, .92]] });
