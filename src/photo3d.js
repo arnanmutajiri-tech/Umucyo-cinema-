@@ -31,7 +31,7 @@ export function createPhoto3d(box, { mobile }) {
   const img = box.querySelector('img');
   const canvas = document.createElement('canvas'); canvas.className = 'intro-gl'; canvas.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.6));
+  const sharp = () => renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.6)); sharp(); addEventListener('tvslow', sharp);
   renderer.autoClear = false;
   const L = new THREE.TextureLoader();
   const U = {

@@ -152,7 +152,7 @@ let intro = null;
   // drone film between the two photos: starts on the aerial, ends on the rooftop, scrubbed by scroll
   const drone = $('[data-intro-drone]');
   let droneSet = false, dWant = 0, dBusy = false;
-  const loadDrone = () => { if (droneSet || reduced) return; droneSet = true; drone.preload = 'auto'; drone.src = mobile ? 'media/drone-scrub-m.mp4' : 'media/drone-scrub.mp4'; prime(drone, () => { dBusy = false; dSeek(); }); };
+  const loadDrone = () => { if (droneSet || reduced) return; droneSet = true; drone.preload = 'auto'; drone.src = mobile ? (window.tvRatio ? 'media/drone-scrub-t.mp4' : 'media/drone-scrub-m.mp4') : 'media/drone-scrub.mp4'; prime(drone, () => { dBusy = false; dSeek(); }); };
   const dSeek = () => { if (dBusy || !drone.duration) return; const t = dWant * (drone.duration - .05); if (Math.abs(drone.currentTime - t) < .02) return; dBusy = true; drone.currentTime = t; };
   drone.addEventListener('seeked', () => { dBusy = false; dSeek(); });
   drone.addEventListener('loadedmetadata', dSeek);
@@ -162,7 +162,7 @@ let intro = null;
   const vid = $('[data-intro-video]');
   // the arrival film starts loading once the page has opened (not before the first screen)
   let vidSet = false;
-  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.preload = 'auto'; vid.src = mobile ? 'media/arrive-scrub-m.mp4' : 'media/arrive-scrub.mp4'; prime(vid, () => { busy = false; seek(); }); };
+  const loadVid = () => { if (vidSet || reduced) return; vidSet = true; vid.preload = 'auto'; vid.src = mobile ? (window.tvRatio ? 'media/arrive-scrub-t.mp4' : 'media/arrive-scrub-m.mp4') : 'media/arrive-scrub.mp4'; prime(vid, () => { busy = false; seek(); }); };
   if (document.readyState === 'complete') setTimeout(loadVid, 1200); else addEventListener('load', () => setTimeout(loadVid, 1200), { once: true });
   let want = 0, busy = false;
   const seek = () => { if (busy || !vid.duration) return; const t = want * (vid.duration - .05); if (Math.abs(vid.currentTime - t) < .02) return; busy = true; vid.currentTime = t; };
@@ -192,7 +192,7 @@ let intro = null;
 {
   const v = $('[data-visit-video]');
   if (!reduced) ScrollTrigger.create({ trigger: '#visit', start: 'top 150%', end: 'bottom top',
-    onToggle: (s) => { if (s.isActive) { if (!v.src) v.src = mobile ? 'media/arrive-loop-m.mp4' : 'media/arrive-loop.mp4'; v.play().catch(() => {}); } else v.pause(); } });
+    onToggle: (s) => { if (s.isActive) { if (!v.src) v.src = mobile ? (window.tvRatio ? 'media/arrive-loop-t.mp4' : 'media/arrive-loop-m.mp4') : 'media/arrive-loop.mp4'; v.play().catch(() => {}); } else v.pause(); } });
 }
 
 /* ---------- hall ---------- */

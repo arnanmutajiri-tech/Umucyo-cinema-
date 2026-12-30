@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = 'a47ec0c3cb';
+var VERSION = '49ef8e77ef';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -20,49 +20,61 @@ var FILES = {
 "img/app/icon-maskable-512.png": ["fdcbfea13b","p"],
 "img/hd/cinema-hall-depth.png": ["4a205cb286","p"],
 "img/hd/cinema-hall-m.webp": ["a7740a99ea","p"],
+"img/hd/cinema-hall-t.webp": ["5097a2d69d","p"],
 "img/hd/cinema-hall.webp": ["c5c3d71e6d","p"],
 "img/hd/cinema-screen-mask.png": ["662a9e1afa","p"],
 "img/hd/cinema-wall-m.webp": ["5a46c5071a","p"],
+"img/hd/cinema-wall-t.webp": ["de7cd1b73f","p"],
 "img/hd/cinema-wall.webp": ["906b22aac7","p"],
 "img/hd/kigali-aerial-depth.png": ["f658141bc7","p"],
 "img/hd/kigali-aerial-m.webp": ["19a5ac161d","p"],
+"img/hd/kigali-aerial-t.webp": ["25fc65d675","p"],
 "img/hd/kigali-aerial.webp": ["7d9c129923","p"],
 "img/hd/poster-doomsday-depth.png": ["92c3943e46","p"],
 "img/hd/poster-doomsday-m.webp": ["d8666b8e56","p"],
 "img/hd/poster-doomsday-raw.webp": ["10f5211728","p"],
+"img/hd/poster-doomsday-t.webp": ["89464d9801","p"],
 "img/hd/poster-doomsday.webp": ["170239403c","p"],
 "img/hd/poster-kivu-blue-depth.png": ["fbb1674dd4","p"],
 "img/hd/poster-kivu-blue-m.webp": ["42702d1f54","p"],
+"img/hd/poster-kivu-blue-t.webp": ["eab20aca3f","p"],
 "img/hd/poster-kivu-blue.webp": ["70a55a0dc5","p"],
 "img/hd/poster-nyungwe-depth.png": ["3795c27f9e","p"],
 "img/hd/poster-nyungwe-m.webp": ["ae774e5e77","p"],
+"img/hd/poster-nyungwe-t.webp": ["173e13b640","p"],
 "img/hd/poster-nyungwe.webp": ["5179756a4e","p"],
 "img/hd/poster-thousand-hills-depth.png": ["d8b87b468c","p"],
 "img/hd/poster-thousand-hills-m.webp": ["afb920e536","p"],
+"img/hd/poster-thousand-hills-t.webp": ["246bb0201a","p"],
 "img/hd/poster-thousand-hills.webp": ["762165f11d","p"],
 "img/hd/rooftop-depth.png": ["df982836de","p"],
 "img/hd/rooftop-m.webp": ["a57282580b","p"],
+"img/hd/rooftop-t.webp": ["221a3c489a","p"],
 "img/hd/rooftop.webp": ["f835213380","p"],
 "img/hd/screen-doomsday.webp": ["8b9e96089a","p"],
-"index.html": ["35ea234781","c"],
-"js/app.js": ["7732e363d1","c"],
-"js/pwa.js": ["55fb175224","c"],
-"js/tv.css": ["2d794c6505","c"],
-"js/tv.js": ["f8b40b9941","c"],
+"index.html": ["4d77c5eb10","c"],
+"js/app.js": ["9461c923d2","c"],
+"js/pwa.js": ["432d408596","c"],
+"js/tv.css": ["30c627b0e7","c"],
+"js/tv.js": ["9a441328f5","c"],
 "manifest.webmanifest": ["4f2343b6d3","c"],
 "media/arrive-end.jpg": ["361880b9c4","p"],
 "media/arrive-loop-m.mp4": ["93b54bb9cc","x"],
+"media/arrive-loop-t.mp4": ["ae524946b8","x"],
 "media/arrive-loop.mp4": ["1ecfbae7ba","x"],
 "media/arrive-scrub-m.mp4": ["a93cb66d6e","x"],
+"media/arrive-scrub-t.mp4": ["d922a3c75d","x"],
 "media/arrive-scrub.mp4": ["1903992cff","x"],
 "media/arrive-start.jpg": ["86f7a6687e","p"],
 "media/drone-end.jpg": ["d4928d6c4a","p"],
 "media/drone-scrub-m.mp4": ["30caea8a25","x"],
+"media/drone-scrub-t.mp4": ["3296f26053","x"],
 "media/drone-scrub.mp4": ["04a72a2fbd","x"],
 "media/drone-start.jpg": ["cbd0ffac5d","p"],
 "media/food-tray-s.webp": ["38e3132123","p"],
 "media/food-tray.webp": ["c5d1d73910","p"],
 "media/inside-scrub-m.mp4": ["5bf41714a0","x"],
+"media/inside-scrub-t.mp4": ["867b654dd3","x"],
 "media/inside-scrub.mp4": ["92dd86b7b9","x"],
 "media/inside-start.jpg": ["b19e1ea4bd","p"],
 "media/universe-depth.png": ["8e8b5a1e3f","p"],
@@ -122,10 +134,12 @@ function saveAll(list) {
 }
 function group(g) { return Object.keys(FILES).filter(function (p) { return FILES[p][1] === g; }); }
 
-// Phone and computer versions of one picture or film: name-m, name-s and name.
+// Phone, TV and computer versions of one picture or film: name-m or name-s, name-t and name. small: true, false or 'tv'.
 function forScreen(list, small) {
   return list.filter(function (p) {
-    var m = /^(.*?)(-m)?(\.\w+)$/.exec(p);
+    var m = /^(.*?)(-m|-t)?(\.\w+)$/.exec(p);
+    if (m[2] === '-t' && (FILES[m[1] + m[3]] || FILES[m[1] + '-m' + m[3]])) return small === 'tv';
+    if (small === 'tv' && FILES[m[1] + '-t' + m[3]]) return false;
     if (m[2]) return small || !FILES[m[1] + m[3]];
     return !small || !(FILES[m[1] + '-m' + m[3]] || FILES[m[1] + '-s' + m[3]]);
   });
@@ -205,8 +219,8 @@ function fresh(req, p, page) {
 // A picture that was never saved: another size of it, or an empty one instead of a broken icon.
 function standIn(p, req) {
   if (req.destination !== 'image') return Response.error();
-  var m = /^(.*?)(-m|-s|-hd)?(\.\w+)$/.exec(p || ''), tries = [];
-  if (m) ['', '-hd', '-m', '-s'].forEach(function (s) { var q = m[1] + s + m[3]; if (q !== p && FILES[q]) tries.push(q); });
+  var m = /^(.*?)(-m|-s|-t|-hd)?(\.\w+)$/.exec(p || ''), tries = [];
+  if (m) ['', '-hd', '-t', '-m', '-s'].forEach(function (s) { var q = m[1] + s + m[3]; if (q !== p && FILES[q]) tries.push(q); });
   return tries.reduce(function (w, q) { return w.then(function (hit) { return hit || saved(q); }); }, Promise.resolve())
     .then(function (hit) {
       return hit || new Response('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>', { headers: { 'Content-Type': 'image/svg+xml' } });

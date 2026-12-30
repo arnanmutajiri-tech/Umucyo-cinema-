@@ -41,7 +41,7 @@ function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483
 export function createHall(canvas, { mobile, onHover, onSelect }) {
   RectAreaLightUniformsLib.init();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.75));
+  const sharp = () => renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.75)); sharp(); addEventListener('tvslow', sharp);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = false;
@@ -53,7 +53,7 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
 
   // room
   // real acoustic wall photo (Arnan's image), its gold strips glow through emissive
-  const wallTex = new THREE.TextureLoader().load(mobile ? 'img/hd/cinema-wall-m.webp' : 'img/hd/cinema-wall.webp');
+  const wallTex = new THREE.TextureLoader().load(mobile ? (window.tvRatio ? 'img/hd/cinema-wall-t.webp' : 'img/hd/cinema-wall-m.webp') : 'img/hd/cinema-wall.webp');
   wallTex.colorSpace = THREE.SRGBColorSpace; wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(2, 1);
   wallTex.anisotropy = 8;
   const backTex = wallTex.clone(); backTex.repeat.set(1.5, 1);
