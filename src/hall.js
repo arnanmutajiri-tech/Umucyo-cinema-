@@ -281,6 +281,7 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
   }
   resize(); addEventListener('resize', resize);
 
+  let taken = 0;
   let running = false, raf = 0, t0 = performance.now();
   const tmp = new THREE.Vector3(), white = new THREE.Color(0xcfdcff), lc = new THREE.Color();
   function frame(now) {
@@ -371,6 +372,11 @@ export function createHall(canvas, { mobile, onHover, onSelect }) {
     start() { if (!running) { running = true; raf = requestAnimationFrame(frame); } },
     stop() { running = false; cancelAnimationFrame(raf); },
     render() { frame(performance.now()); },
+    // TV remote: nobody can point at a seat, so take a free one near the middle; asked again, the next one
+    take(t) {
+      const free = seats.filter((s) => !s.booked && String(s.tier) === String(t)).sort((a, b) => Math.abs(a.pos.x) - Math.abs(b.pos.x)), s = free[(taken++) % Math.min(free.length, 6)];
+      if (s) { onSelect && onSelect(s); sit(s); }
+    },
     debugSit(i) { const s = seats.filter((x) => !x.booked)[i]; onSelect && onSelect(s); sit(s); return s; }
   };
 }

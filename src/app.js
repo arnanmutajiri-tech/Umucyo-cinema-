@@ -205,6 +205,7 @@ function onHover(s) {
   if (booking.seat) return;
   if (s && !s.booked) { panel.seat.textContent = seatLabel(s); panel.meta.textContent = `${TIERS[s.tier].name} · ${rwf(TIERS[s.tier].price)} · tap to sit here`; }
   else if (s && s.booked) { panel.seat.textContent = seatLabel(s); panel.meta.textContent = 'Already taken'; }
+  else if (onTV) { panel.seat.textContent = 'Pick where to sit'; panel.meta.textContent = 'Choose Front, Middle or Recliners. Press it again for another seat.'; }
   else { panel.seat.textContent = 'Tap any red seat'; panel.meta.textContent = "You'll see the screen from that exact spot."; }
 }
 function onSelect(s) {
@@ -332,7 +333,10 @@ $('[data-lights]').addEventListener('click', (e) => {
   e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
   hall && hall.setLights(!on);
 });
+const onTV = document.documentElement.classList.contains('tv'); // see js/tv.js
+if (onTV) { panel.seat.textContent = 'Pick where to sit'; panel.meta.textContent = 'Choose Front, Middle or Recliners. Press it again for another seat.'; }
 $$('[data-tier]').forEach((b) => b.addEventListener('click', () => {
+  if (onTV && hall) { $$('[data-tier]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); hall.setTier(b.dataset.tier); hall.take(b.dataset.tier); return; }
   const on = b.getAttribute('aria-pressed') !== 'true';
   $$('[data-tier]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
   b.setAttribute('aria-pressed', on ? 'true' : 'false');

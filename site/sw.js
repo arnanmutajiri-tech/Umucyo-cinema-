@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = 'ab68b01f94';
+var VERSION = '1d124b83c0';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -44,9 +44,11 @@ var FILES = {
 "img/hd/rooftop-m.webp": ["a57282580b","p"],
 "img/hd/rooftop.webp": ["f835213380","p"],
 "img/hd/screen-doomsday.webp": ["8b9e96089a","p"],
-"index.html": ["e3bf359976","c"],
-"js/app.js": ["0b92730e3b","c"],
+"index.html": ["bb693eab09","c"],
+"js/app.js": ["7732e363d1","c"],
 "js/pwa.js": ["55fb175224","c"],
+"js/tv.css": ["2d794c6505","c"],
+"js/tv.js": ["c7e6010a54","c"],
 "manifest.webmanifest": ["4f2343b6d3","c"],
 "media/arrive-end.jpg": ["361880b9c4","p"],
 "media/arrive-loop-m.mp4": ["93b54bb9cc","x"],
@@ -69,7 +71,7 @@ var FILES = {
 "style.css": ["967dcde595","c"],
 "vendor/ScrollTrigger.min.js": ["b5bb360661","c"],
 "vendor/gsap.min.js": ["3d1bea374a","c"],
-"vendor/lenis.min.js": ["68d061916e","c"]
+"vendor/lenis.min.js": ["b295e358fb","c"]
 };
 
 var STORE = NAME + '-offline';
